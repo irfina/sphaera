@@ -19,6 +19,13 @@ Two native apps, Swift on macOS and C# on Windows, that share specs and test fix
 ## Commands
 - To be defined in phase-01 (macOS) and phase-03 (Windows).
 
+## Commit messages
+Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 72 characters.
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+- Scopes: `macos`, `windows`, `shared`, `docs`. Omit the scope when a change spans several.
+- Body says *why*; reference stories as `Implements US-xx` where it applies.
+- Breaking change: `!` after the type/scope, plus a `BREAKING CHANGE:` footer.
+
 ## Repo-specific gotchas
 - The dev machine is macOS. The Windows app (WinUI 3) cannot be built or run here: write it, then say plainly that it is unverified until built on Windows.
 - Test fixtures must be synthetic or generated, never third-party photos.
@@ -29,3 +36,4 @@ Two native apps, Swift on macOS and C# on Windows, that share specs and test fix
 
 ## History log
 - 2026-11-25  Initialized from SDD template; top-level docs drafted.
+- 2026-11-25  Adopted Conventional Commits at owner's request; earlier commits reworded to match.
