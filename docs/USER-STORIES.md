@@ -33,11 +33,6 @@ So that I can view it without an import step.
      When I drop a supported photo file onto the window
      Then that photo replaces any open photo and is shown in the default view
 
-### Scenario: Open from the operating system
-    Given the app is installed
-     When I use "Open With" on a supported photo in Finder or File Explorer
-     Then the app opens and shows that photo in the default view
-
 ### Scenario: Empty state
     Given the app is running with no photo open
      Then the window shows a prompt to open or drop a photo

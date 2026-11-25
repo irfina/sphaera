@@ -14,7 +14,7 @@ Build the macOS app first to settle the shared spec (projection, camera, detecti
 | phase-02-macos-complete | The rest of the v1 stories on macOS | phase-01 |
 | phase-03-windows-foundation | Viewer.Core and the D3D11 renderer, passing the shared fixtures; open and look around | phase-01 (spec + fixtures) |
 | phase-04-windows-complete | The rest of the v1 stories on Windows | phase-02 (final spec), phase-03 |
-| phase-05-release | Signing, notarization, installers, OS file-type registration | phase-02, phase-04 |
+| phase-05-release | Signing, notarization, installers | phase-02, phase-04 |
 
 phase-03 may run in parallel with phase-02 once phase-01's spec and fixtures are stable.
 
@@ -24,7 +24,7 @@ Status is **derived**, mirrored from each phase's VERIFICATION.md. VERIFICATION.
 
 | Story | Phases | Status (derived) |
 |---|---|---|
-| US-01 Open a photo | phase-01, phase-03, phase-05 ("Open With" registration) | Pending |
+| US-01 Open a photo | phase-01, phase-03 | Pending |
 | US-02 Look around by dragging | phase-01, phase-03 | Pending |
 | US-03 Zoom | phase-01, phase-03 | Pending |
 | US-04 Keyboard navigation | phase-02, phase-04 | Pending |
