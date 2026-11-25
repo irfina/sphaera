@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Xcode / SwiftPM
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+AppPackages/

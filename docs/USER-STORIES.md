@@ -1,0 +1,269 @@
+# USER STORIES — 360° Photo Viewer
+
+> Status: **DRAFT** (2026-11-25), pending owner review.
+> Single source of truth for requirements and acceptance criteria. Completion status lives only in each phase's VERIFICATION.md (see ROADMAP.md#traceability-matrix).
+
+**Platform rule:** every scenario applies to **both** the macOS and Windows apps (PRODUCT.md C-4). A story is done only when it has passed verification on both.
+
+**Shared vocabulary** (domain names in ARCHITECTURE.md use these terms):
+
+- **photo**: an image file the user opens.
+- **panorama**: a photo identified as an equirectangular 360° image.
+- **partial panorama**: a panorama that covers less than the full sphere, as described by its GPano crop metadata.
+- **view**: the current looking direction (**yaw**, **pitch**) and **field of view** (FOV).
+- **default view**: yaw = the photo's initial heading (GPano `PoseHeadingDegrees` / `InitialViewHeadingDegrees` when present, otherwise the image centre), pitch = 0°, FOV = 75°.
+- **folder sequence**: the supported photos in the same folder as the open photo, sorted by file name using natural (numeric-aware) order.
+
+---
+
+## US-01: Open a photo
+
+As a user,
+I want to open a 360° photo in the ways I normally open files,
+So that I can view it without an import step.
+
+### Scenario: Open from the File menu
+    Given the app is running with no photo open
+     When I choose File › Open and select a supported photo
+     Then the photo is shown in the default view
+      And the window title shows the photo's file name
+
+### Scenario: Open by drag and drop
+    Given the app window is visible
+     When I drop a supported photo file onto the window
+     Then that photo replaces any open photo and is shown in the default view
+
+### Scenario: Open from the operating system
+    Given the app is installed
+     When I use "Open With" on a supported photo in Finder or File Explorer
+     Then the app opens and shows that photo in the default view
+
+### Scenario: Empty state
+    Given the app is running with no photo open
+     Then the window shows a prompt to open or drop a photo
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-02: Look around by dragging
+
+As a user,
+I want to drag to turn my view,
+So that I can look in any direction.
+
+### Scenario: Dragging turns the view
+    Given a panorama is open
+     When I drag the pointer horizontally across the full width of the view
+     Then the yaw changes by the current horizontal FOV
+      And the scene moves with the pointer, as if I were grabbing it
+
+### Scenario: Yaw wraps around
+    Given a full panorama is open
+     When I keep dragging horizontally in one direction
+     Then the view turns continuously past 360° with no seam or stop
+
+### Scenario: Pitch stops at straight up and straight down
+    Given a full panorama is open
+     When I drag vertically past the zenith or nadir
+     Then the pitch stops at +90° or −90°
+      And the view never flips upside down
+
+### Scenario: Inertia after release
+    Given I am dragging the view
+     When I release the pointer while it is still moving
+     Then the view keeps turning and slows to a stop within 1 second
+     But if I release without moving, the view stops at once
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-03: Zoom
+
+As a user,
+I want to zoom in and out,
+So that I can see details or take in more of the scene.
+
+### Scenario: Zoom with scroll wheel or trackpad pinch
+    Given a panorama is open
+     When I scroll up or pinch out
+     Then the FOV decreases (zooms in), centred on the view direction
+     And when I scroll down or pinch in, the FOV increases (zooms out)
+
+### Scenario: Zoom stays within limits
+    Given a panorama is open
+     When I zoom in or out as far as possible
+     Then the FOV stays between 30° and 110°
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-04: Navigate with the keyboard
+
+As a keyboard user,
+I want to control the view without a pointer,
+So that I can navigate comfortably and accessibly.
+
+### Scenario: Arrow keys turn the view
+    Given a panorama is open
+     When I hold the Left, Right, Up or Down arrow key
+     Then the view turns in that direction at a steady rate of 90° per second
+      And pitch limits from US-02 still apply
+
+### Scenario: Keys zoom the view
+    Given a panorama is open
+     When I press "+" or "−"
+     Then the FOV decreases or increases by 10°, within the limits from US-03
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-05: Reset the view
+
+As a user,
+I want to return to the starting view,
+So that I can reorient myself after getting lost.
+
+### Scenario: Reset to the default view
+    Given a panorama is open and I have changed yaw, pitch and FOV
+     When I choose View › Reset View, press "0", or double-click the view
+     Then the view returns to the default view
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-06: Detect panoramas automatically
+
+As a user,
+I want the app to know whether a photo is a 360° panorama,
+So that ordinary photos are not wrapped onto a sphere.
+
+### Scenario: Photo with GPano metadata
+    Given a photo whose XMP GPano ProjectionType is "equirectangular"
+     When I open it
+     Then it is shown as a panorama
+
+### Scenario: 2:1 photo without metadata
+    Given a photo with no GPano metadata and an aspect ratio of 2:1 (±1%)
+     When I open it
+     Then it is shown as a panorama
+
+### Scenario: Ordinary photo
+    Given a photo that is neither marked as equirectangular nor 2:1
+     When I open it
+     Then it is shown flat, fitted to the window
+      But I can still choose View › Show as Panorama to override the detection
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-07: View partial panoramas correctly
+
+As a user with a camera or phone that captures less than a full sphere,
+I want partial panoramas placed correctly,
+So that they are not stretched into a full sphere.
+
+### Scenario: Cropped panorama is placed by its metadata
+    Given a panorama with GPano FullPanoWidthPixels, FullPanoHeightPixels and CroppedArea values
+     When I open it
+     Then the image covers only the region of the sphere those values describe
+      And the area outside it is shown as a neutral background
+
+### Scenario: View is limited to the covered area
+    Given a partial panorama that covers less than 360° horizontally
+     When I drag the view toward one edge
+     Then the view stops at the edge of the covered area instead of showing empty background
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-08: View very large photos
+
+As a user with a high-resolution camera,
+I want large photos to open reliably and look sharp,
+So that I can see all the detail I captured.
+
+### Scenario: Photo larger than the GPU texture limit
+    Given a 16384 × 8192 (or larger) panorama
+     When I open it
+     Then it is shown at full resolution when zoomed in
+      And navigation stays smooth (see PRODUCT.md open question 3 for target)
+
+### Scenario: Something is visible quickly
+    Given a large panorama
+     When I open it
+     Then a lower-resolution preview appears first
+      And it is replaced by the full-resolution image without changing the view
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-09: Browse photos in the same folder
+
+As a user with many photos from one shoot,
+I want to step through them without reopening files,
+So that I can review a set quickly.
+
+### Scenario: Next and previous
+    Given a photo is open from a folder that contains other supported photos
+     When I press Right-bracket / Page Down (next) or Left-bracket / Page Up (previous)
+     Then the next or previous photo in the folder sequence is shown in its default view
+
+### Scenario: Ends of the sequence
+    Given the last photo in the folder sequence is open
+     When I go to the next photo
+     Then the first photo in the sequence is shown
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-10: Full screen
+
+As a user,
+I want to view a photo full screen,
+So that it fills my display.
+
+### Scenario: Enter and leave full screen
+    Given a photo is open
+     When I choose View › Full Screen or press the platform's full-screen shortcut
+     Then the view fills the screen with no app chrome
+     And when I press Escape, the window returns to its previous size
+      But the view direction and FOV are unchanged
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-11: See photo information
+
+As a user,
+I want to see basic information about the photo,
+So that I know what I am looking at.
+
+### Scenario: Show information panel
+    Given a photo is open
+     When I choose View › Show Info
+     Then a panel shows the file name, pixel dimensions, file size, capture date and camera model when present
+      And whether it is shown as a panorama, partial panorama or flat photo
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-12: Clear errors for files that can't be shown
+
+As a user,
+I want to know why a file didn't open,
+So that I'm not left with a blank window.
+
+### Scenario: Unsupported or corrupt file
+    Given any state of the app
+     When I open a file that is not a supported photo or cannot be decoded
+     Then a message names the file and says it could not be opened, and why
+      And the previously open photo, if any, stays shown
+
+Tracked in: ROADMAP.md#traceability-matrix
+
+## US-13: Install without security warnings
+
+As a user,
+I want to install the app normally,
+So that I can trust it and don't have to bypass OS warnings.
+
+### Scenario: Install on macOS
+    Given I have downloaded the macOS app
+     When I open it for the first time
+     Then macOS opens it without an "unidentified developer" or malware warning
+
+### Scenario: Install on Windows
+    Given I have downloaded the Windows installer
+     When I run it
+     Then Windows shows a verified publisher and no SmartScreen "unrecognized app" block
+
+Tracked in: ROADMAP.md#traceability-matrix
