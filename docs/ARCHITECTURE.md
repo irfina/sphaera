@@ -1,4 +1,4 @@
-# ARCHITECTURE — 360° Photo Viewer
+# ARCHITECTURE — Sphaera
 
 > Status: **DRAFT** (2026-11-25). Single source of truth for stack, structure, domain model and conventions. Conventions here are binding. A phase that needs an exception records it as a deviation in its own PLAN.md.
 

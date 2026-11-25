@@ -1,4 +1,4 @@
-# 360° Photo Viewer — agent instructions
+# Sphaera — agent instructions
 
 Two native apps, Swift on macOS and C# on Windows, that share specs and test fixtures but no code.
 

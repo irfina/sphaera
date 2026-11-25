@@ -1,4 +1,4 @@
-# USER STORIES — 360° Photo Viewer
+# USER STORIES — Sphaera
 
 > Status: **DRAFT** (2026-11-25), pending owner review.
 > Single source of truth for requirements and acceptance criteria. Completion status lives only in each phase's VERIFICATION.md (see ROADMAP.md#traceability-matrix).

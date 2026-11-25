@@ -1,4 +1,4 @@
-# ROADMAP — 360° Photo Viewer
+# ROADMAP — Sphaera
 
 > Status: **DRAFT** (2026-11-25). Single source of truth for phase order and dependencies.
 

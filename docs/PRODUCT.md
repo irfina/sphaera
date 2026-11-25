@@ -1,6 +1,10 @@
-# PRODUCT — 360° Photo Viewer
+# PRODUCT — Sphaera
 
 > Status: **DRAFT** (2026-11-25), pending owner review. Items under "Open questions" are assumptions until confirmed.
+
+## Name
+
+**Sphaera** (Latin for "sphere"). Chosen 2026-11-25 after "Panoscope" was ruled out, because Panoscope 360® is an existing immersive panoramic display in the same field.
 
 ## Vision
 
@@ -28,6 +32,7 @@ People who have 360° photos on their computer (from consumer 360° cameras, pho
 | C-4 | Viewing behaviour (projection, input response, limits) must match across both apps, as defined in USER-STORIES.md. |
 | C-5 | Must open equirectangular photos up to at least 16384 × 8192 without failing or degrading to an unusable state. |
 | C-6 | Read-only. The app never modifies or re-saves a user's photo. |
+| C-7 | Open source, developed in a public GitHub repository. |
 
 ## Non-goals (v1)
 
@@ -46,4 +51,4 @@ People who have 360° photos on their computer (from consumer 360° cameras, pho
 2. **File formats.** Assumed: JPEG, PNG and HEIC. HEIC on Windows depends on the HEIF/HEVC extensions being installed.
 3. **Performance targets.** Assumed: 60 fps while navigating, and a first view of an 8K photo within 1 second on a mid-range 2023 machine.
 4. **Distribution.** Direct download (signed and notarized) or the Mac App Store / Microsoft Store?
-5. **Product name and license.**
+5. **License.** Candidates: MIT, Apache-2.0 or GPL-3.0.
