@@ -53,23 +53,25 @@ Covers scenarios: none directly (prerequisite)
 - [x] Folder skeleton from ARCHITECTURE.md §2: each folder (`Rendering/`, `Imaging/`, `Files/`, `UI/`) is created by the task that adds its first file. Git does not track empty folders, and a placeholder file inside a synchronized group would be copied into the app bundle.
 - [x] Add build and test commands to CLAUDE.md "Commands"
 - [x] Confirm a fresh clone builds and tests with `xcodebuild` (2026-11-25: core 1/1, app 2/2 passed, no untracked files)
-- [ ] Owner opens `apps/macos/Sphaera.xcodeproj` in Xcode and confirms it loads without upgrade prompts or project-file changes
+- [x] Owner opens `apps/macos/Sphaera.xcodeproj` in Xcode and confirms it loads without upgrade prompts or project-file changes (2026-11-25: ⌘R and ⌘U succeeded, `git status` clean)
 
 ### T2: Shared spec, camera and projection (implements US-02, US-03)
 Covers scenarios: "Dragging turns the view", "Yaw wraps around", "Pitch stops at straight up and straight down", "Inertia after release", "Zoom with scroll wheel or trackpad pinch", "Zoom stays within limits"
 
-- [ ] `shared/spec/projection.md`:
+- [x] `shared/spec/projection.md`:
   - Coordinate frame: right-handed, +Y up, yaw 0° = image centre, yaw increasing to the right
-  - The view ray for each pixel from (yaw, pitch, vertical or horizontal FOV, aspect)
+  - The view ray for each pixel from (yaw, pitch, horizontal FOV, aspect)
   - Ray → (longitude, latitude) → texture UV
   - Seam handling at longitude ±180°
-- [ ] `shared/spec/camera.md`:
+- [x] `shared/spec/camera.md`:
   - Drag mapping: a full-width drag = the horizontal FOV, with the grab direction defined
   - Pitch clamp ±90°, yaw normalisation to [0°, 360°)
   - Inertia: decay model and constants, settling within 1 second
   - Zoom step per wheel tick and per pinch delta
   - FOV clamp [30°, 110°] and the default view
-- [ ] All constants live in one table in `camera.md`. ViewerCore holds the only code copy (ARCHITECTURE.md §4).
+  - Keyboard turn and zoom (US-04, implemented in phase-02) so both cores share one definition
+- [x] All constants live in one table in `camera.md`. ViewerCore holds the only code copy (ARCHITECTURE.md §4).
+- [x] Worked examples in both specs, computed numerically; T3 turns them into machine-readable fixtures
 
 ### T3: Shared fixtures (implements US-02, US-03, US-05)
 Covers scenarios: supports all T2 scenarios with test data

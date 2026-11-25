@@ -98,7 +98,7 @@ A Photo plus its `Projection`. Created only by `PanoramaDetector` (US-06), or by
 Invariants: the crop lies within the full panorama; all values are greater than zero.
 
 ### View  (value object)
-`yaw`, `pitch`, `fov`. Immutable; every change returns a new View.
+`yaw`, `pitch`, `fov` (horizontal field of view). Immutable; every change returns a new View. Semantics and constants: shared/spec/camera.md.
 Invariants:
   - `fov` ∈ [30°, 110°] (US-03)
   - `pitch` ∈ [−90°, +90°] (US-02)

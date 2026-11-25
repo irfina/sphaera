@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1 done except the owner's check in Xcode.
-**Resume at:** T2 (shared spec: projection and camera).
+**Status:** In progress. T1 and T2 done.
+**Resume at:** T3 (shared fixtures: synthetic panoramas, core-case JSON from the spec worked examples).
 
 ## Blockers
 
@@ -11,7 +11,7 @@ None.
 
 ## Waiting on owner
 
-- Open `apps/macos/Sphaera.xcodeproj` in Xcode and confirm it loads without an upgrade prompt and without changing `project.pbxproj` (`git status` stays clean). This is the last T1 item.
+- Review `shared/spec/camera.md` §2: the spec-owned tuning constants (inertia, zoom step, scroll scaling) are first guesses until the T8 manual checks.
 
 ## Environment (checked 2026-11-25)
 
@@ -29,3 +29,5 @@ None.
 - 2026-11-25  D1 resolved: XcodeGen dropped; T1 now creates a committed Xcode project.
 - 2026-11-25  D2 resolved: bundle ID io.github.irfina.sphaera.
 - 2026-11-25  T1 built: Xcode project, shared scheme, ViewerCore package, two app-config tests; verified from a fresh clone.
+- 2026-11-25  T1 closed: owner confirmed the project opens, runs and tests in Xcode with a clean git status.
+- 2026-11-25  T2 done: shared/spec/projection.md and camera.md. FOV defined as horizontal; inertia tau 0.15 s so the fastest fling settles within 1 s (US-02).
