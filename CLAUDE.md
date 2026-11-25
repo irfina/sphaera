@@ -7,7 +7,7 @@ Two native apps, Swift on macOS and C# on Windows, that share specs and test fix
 - Requirements ........... docs/USER-STORIES.md   (acceptance criteria = Gherkin scenarios; every scenario applies to BOTH apps)
 - Stack & conventions .... docs/ARCHITECTURE.md   (conventions are binding)
 - Phase order & coverage . docs/ROADMAP.md
-- Current work ........... no active phase yet; phase-01 starts after PRODUCT and USER-STORIES are approved
+- Current work ........... docs/phases/phase-01-macos-foundation/PLAN.md, then STATE.md to resume
 
 ## Workflow
 1. Resume from the active phase's STATE.md; update it before stopping.

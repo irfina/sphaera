@@ -1,6 +1,6 @@
 # USER STORIES — Sphaera
 
-> Status: **DRAFT** (2026-11-25), pending owner review.
+> Status: **APPROVED** (2026-11-25).
 > Single source of truth for requirements and acceptance criteria. Completion status lives only in each phase's VERIFICATION.md (see ROADMAP.md#traceability-matrix).
 
 **Platform rule:** every scenario applies to **both** the macOS and Windows apps (PRODUCT.md C-4). A story is done only when it has passed verification on both.

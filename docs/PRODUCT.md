@@ -1,6 +1,6 @@
 # PRODUCT — Sphaera
 
-> Status: **DRAFT** (2026-11-25), pending owner review. Items under "Open questions" are assumptions until confirmed.
+> Status: **APPROVED** (2026-11-25). Items under "Open questions" remain working assumptions until confirmed.
 
 ## Name
 
