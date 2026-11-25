@@ -2,7 +2,7 @@
 .DS_Store
 
 # Xcode / SwiftPM
-*.xcodeproj/
+# Per-user Xcode state (the .xcodeproj itself is committed)
 xcuserdata/
 DerivedData/
 .build/

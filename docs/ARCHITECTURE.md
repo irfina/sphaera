@@ -12,7 +12,7 @@
 | UI | SwiftUI, with AppKit where SwiftUI lacks an API | AppKit-only | Less code for windows, menus and panels; AppKit stays available for gaps | C-1 |
 | Rendering | Metal (`MTKView`) | SceneKit, RealityKit, OpenGL | Full control of the shader; SceneKit is soft-deprecated; OpenGL is deprecated on macOS | C-5 |
 | Decoding & metadata | ImageIO (`CGImageSource`) | Third-party decoders | Built in; handles JPEG, PNG and HEIC; supports subsampled decoding and XMP | C-3, US-06, US-08 |
-| Project generation | XcodeGen (`project.yml`) | Hand-maintained `.xcodeproj`, Tuist | Readable, diff-friendly project definition that an agent can edit safely. *Preference.* | — |
+| Project | Committed `Sphaera.xcodeproj` using folder-synchronized groups | XcodeGen, Tuist | Since Xcode 16, synchronized folders pick up added or moved files without rewriting `project.pbxproj`, which removes most of the diff noise generators existed to avoid. Contributors clone and open; no extra tool. *Preference.* | — |
 | Tests | Swift Testing; XCTest for UI tests | — | Current Apple test framework | — |
 
 ### Windows app
@@ -50,7 +50,7 @@
 │   └── fixtures/                  # synthetic test panoramas + golden renders (generated, no third-party photos)
 ├── apps/
 │   ├── macos/
-│   │   ├── project.yml            # XcodeGen
+│   │   ├── Sphaera.xcodeproj      # committed; folder-synchronized groups
 │   │   ├── ViewerCore/            # Swift package: pure core (domain + use cases + ports)
 │   │   └── Viewer/                # app target
 │   │       ├── Rendering/         # Metal adapter (MetalPanoramaRenderer, shaders .metal)
@@ -148,4 +148,8 @@ Explicitly NOT enforced:
             Team and release separation via CODEOWNERS, path-filtered CI and prefixed tags
             (macos-vX.Y.Z, windows-vX.Y.Z). Revisit trigger: the apps get different owners or
             access rules.
+2026-11-25  Replaced XcodeGen (never adopted in code) with a committed Xcode project
+            using folder-synchronized groups. Reason: no extra tool for contributors;
+            synchronized folders already avoid project-file churn. Revisit trigger:
+            frequent merge conflicts in project.pbxproj.
 ```

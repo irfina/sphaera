@@ -37,7 +37,7 @@ None planned.
 
 ## Decisions needed before starting
 
-- **D1: Install XcodeGen.** ARCHITECTURE.md §1 chose it to generate the Xcode project, and it isn't installed. `brew install xcodegen` is a dev-only tool, not shipped in the app, but CLAUDE.md requires asking first.
+- ~~**D1: Install XcodeGen.**~~ Resolved 2026-11-25: XcodeGen dropped in favour of a committed Xcode project (ARCHITECTURE.md §1 and §5).
 - **D2: Bundle identifier.** Proposed: `io.github.<github-user>.sphaera`. This depends on the GitHub account or org that will host the repo.
 
 ## Tasks
@@ -45,12 +45,14 @@ None planned.
 ### T1: macOS project scaffold (implements: setup for US-01, US-02, US-03, US-05)
 Covers scenarios: none directly (prerequisite)
 
-- [ ] `apps/macos/project.yml` (XcodeGen): app target `Viewer` with product name **Sphaera**, unit test target `ViewerTests` hosted by the app, macOS 14, Swift 6 strict concurrency
+- [ ] `apps/macos/Sphaera.xcodeproj`, created with the installed Xcode and committed: app target `Viewer` with product name **Sphaera**, unit test target `ViewerTests` hosted by the app, macOS 14, Swift 6 strict concurrency
+- [ ] Use folder-synchronized groups for `Viewer/` and `ViewerTests/`, so adding or moving files never edits `project.pbxproj`
+- [ ] Shared scheme `Sphaera` (committed under `xcshareddata/`) so `xcodebuild` and other contributors see it
 - [ ] `apps/macos/ViewerCore/Package.swift`: library + `ViewerCoreTests`, Foundation and `simd` only
 - [ ] App target depends on the local `ViewerCore` package
 - [ ] Folder skeleton from ARCHITECTURE.md §2 (`Rendering/`, `Imaging/`, `Files/`, `UI/`)
 - [ ] Add build and test commands to CLAUDE.md "Commands"
-- [ ] `.gitignore` already excludes the generated `.xcodeproj`. Confirm a fresh `xcodegen generate` builds.
+- [ ] Confirm a fresh clone builds and tests with `xcodebuild` and opens cleanly in Xcode
 
 ### T2: Shared spec, camera and projection (implements US-02, US-03)
 Covers scenarios: "Dragging turns the view", "Yaw wraps around", "Pitch stops at straight up and straight down", "Inertia after release", "Zoom with scroll wheel or trackpad pinch", "Zoom stays within limits"
