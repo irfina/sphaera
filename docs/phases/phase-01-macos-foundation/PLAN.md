@@ -38,21 +38,22 @@ None planned.
 ## Decisions needed before starting
 
 - ~~**D1: Install XcodeGen.**~~ Resolved 2026-11-25: XcodeGen dropped in favour of a committed Xcode project (ARCHITECTURE.md §1 and §5).
-- **D2: Bundle identifier.** Proposed: `io.github.<github-user>.sphaera`. This depends on the GitHub account or org that will host the repo.
+- ~~**D2: Bundle identifier.**~~ Resolved 2026-11-25: `io.github.irfina.sphaera` (tests: `io.github.irfina.sphaera.tests`). The repo will be hosted under the GitHub account `irfina`.
 
 ## Tasks
 
 ### T1: macOS project scaffold (implements: setup for US-01, US-02, US-03, US-05)
 Covers scenarios: none directly (prerequisite)
 
-- [ ] `apps/macos/Sphaera.xcodeproj`, created with the installed Xcode and committed: app target `Viewer` with product name **Sphaera**, unit test target `ViewerTests` hosted by the app, macOS 14, Swift 6 strict concurrency
-- [ ] Use folder-synchronized groups for `Viewer/` and `ViewerTests/`, so adding or moving files never edits `project.pbxproj`
-- [ ] Shared scheme `Sphaera` (committed under `xcshareddata/`) so `xcodebuild` and other contributors see it
-- [ ] `apps/macos/ViewerCore/Package.swift`: library + `ViewerCoreTests`, Foundation and `simd` only
-- [ ] App target depends on the local `ViewerCore` package
-- [ ] Folder skeleton from ARCHITECTURE.md §2 (`Rendering/`, `Imaging/`, `Files/`, `UI/`)
-- [ ] Add build and test commands to CLAUDE.md "Commands"
-- [ ] Confirm a fresh clone builds and tests with `xcodebuild` and opens cleanly in Xcode
+- [x] `apps/macos/Sphaera.xcodeproj` (objectVersion 77, written directly and validated with `xcodebuild`) and committed: app target `Viewer` with product name **Sphaera**, unit test target `ViewerTests` hosted by the app, macOS 14, Swift 6 strict concurrency
+- [x] Use folder-synchronized groups for `Viewer/` and `ViewerTests/`, so adding or moving files never edits `project.pbxproj`
+- [x] Shared scheme `Sphaera` (committed under `xcshareddata/`) so `xcodebuild` and other contributors see it
+- [x] `apps/macos/ViewerCore/Package.swift`: library + `ViewerCoreTests`, Foundation and `simd` only
+- [x] App target depends on the local `ViewerCore` package
+- [x] Folder skeleton from ARCHITECTURE.md §2: each folder (`Rendering/`, `Imaging/`, `Files/`, `UI/`) is created by the task that adds its first file. Git does not track empty folders, and a placeholder file inside a synchronized group would be copied into the app bundle.
+- [x] Add build and test commands to CLAUDE.md "Commands"
+- [x] Confirm a fresh clone builds and tests with `xcodebuild` (2026-11-25: core 1/1, app 2/2 passed, no untracked files)
+- [ ] Owner opens `apps/macos/Sphaera.xcodeproj` in Xcode and confirms it loads without upgrade prompts or project-file changes
 
 ### T2: Shared spec, camera and projection (implements US-02, US-03)
 Covers scenarios: "Dragging turns the view", "Yaw wraps around", "Pitch stops at straight up and straight down", "Inertia after release", "Zoom with scroll wheel or trackpad pinch", "Zoom stays within limits"

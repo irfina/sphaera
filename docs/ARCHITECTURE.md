@@ -52,11 +52,12 @@
 │   ├── macos/
 │   │   ├── Sphaera.xcodeproj      # committed; folder-synchronized groups
 │   │   ├── ViewerCore/            # Swift package: pure core (domain + use cases + ports)
-│   │   └── Viewer/                # app target
-│   │       ├── Rendering/         # Metal adapter (MetalPanoramaRenderer, shaders .metal)
-│   │       ├── Imaging/           # ImageIO adapter (decoder, XMP reader)
-│   │       ├── Files/             # folder enumeration adapter
-│   │       └── UI/                # SwiftUI views, menus, input → core intents
+│   │   ├── Viewer/                # app target
+│   │   │   ├── Rendering/         # Metal adapter (MetalPanoramaRenderer, shaders .metal)
+│   │   │   ├── Imaging/           # ImageIO adapter (decoder, XMP reader)
+│   │   │   ├── Files/             # folder enumeration adapter
+│   │   │   └── UI/                # SwiftUI views, menus, input → core intents
+│   │   └── ViewerTests/           # app-hosted tests (renderer, decoder, UI)
 │   └── windows/
 │       ├── Viewer.sln
 │       ├── Viewer.Core/           # class library: pure core

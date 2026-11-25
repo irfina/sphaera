@@ -17,7 +17,13 @@ Two native apps, Swift on macOS and C# on Windows, that share specs and test fix
 5. A viewing-behaviour change updates `shared/spec/` and `shared/fixtures/` first, then both cores.
 
 ## Commands
-- To be defined in phase-01 (macOS) and phase-03 (Windows).
+macOS (run from the repo root; Xcode 16 or later):
+- Core tests: `swift test --package-path apps/macos/ViewerCore`
+- App build:  `xcodebuild -project apps/macos/Sphaera.xcodeproj -scheme Sphaera -destination "platform=macOS" build`
+- App tests:  `xcodebuild -project apps/macos/Sphaera.xcodeproj -scheme Sphaera -destination "platform=macOS" test`
+- Never edit `project.pbxproj` just to add, move or delete source files; synchronized folders handle that.
+
+Windows: to be defined in phase-03.
 
 ## Commit messages
 Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 72 characters.
