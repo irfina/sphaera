@@ -101,10 +101,10 @@ Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 ### T5: ImageIO decoder adapter (implements US-01, US-05)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Reset to the default view" (initial heading)
 
-- [ ] `Imaging/ImageIODecoder`: implements `PhotoDecoder`; decodes JPEG, PNG and HEIC off the main thread into a GPU-ready buffer
-- [ ] Reads GPano `InitialViewHeadingDegrees` and `PoseHeadingDegrees` from XMP to set the default view's yaw
-- [ ] Rejects images larger than 16384 px wide with a typed error (see Scope notes)
-- [ ] Tests: decodes every T3 fixture; reads the heading fixture correctly
+- [x] `Imaging/ImageIODecoder`: implements `PhotoDecoder`; decodes JPEG, PNG and HEIC off the main thread (`@concurrent`) into a `PixelBuffer` (RGBA8, sRGB, premultiplied, rows top to bottom, ready for `.rgba8Unorm_srgb`)
+- [x] Reads GPano `InitialViewHeadingDegrees` and `PoseHeadingDegrees` from XMP to set the default view's yaw. Matched by namespace, so any XMP prefix works.
+- [x] Rejects images larger than 16384 px on either side with `PhotoDecodeError.tooLarge`, checked from the header before decoding (see Scope notes). Other formats → `unsupportedFormat`; missing or corrupt files → `unreadable`.
+- [x] Tests (`ImageIODecoderTests`, 12): decodes every manifest fixture and checks size, GPano, default view and each marker's colour (orientation, seam edges, byte order); heading fixture opens at yaw 90°; HEIC, the 16384/16385 width boundary and the error cases use images generated at test time
 
 ### T6: Metal renderer (implements US-02, US-03)
 Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of all US-02 and US-03 scenarios
