@@ -1,0 +1,904 @@
+{
+  "schemaVersion": 1,
+  "spec": "shared/spec/camera.md",
+  "description": "Table-driven camera cases. Every case must pass in ViewerCore (Swift) and Viewer.Core (C#). Angles in degrees, times in seconds, sizes in view points with y down.",
+  "tolerance": {
+    "degrees": 0.0001,
+    "degreesPerSecond": 0.0001,
+    "seconds": 1e-09
+  },
+  "constants": {
+    "fovMin": 30,
+    "fovMax": 110,
+    "fovDefault": 75,
+    "pitchMin": -90,
+    "pitchMax": 90,
+    "wheelNotchesPerHalving": 6,
+    "preciseScrollPointsPerNotch": 40,
+    "velocityWindow": 0.1,
+    "stillTime": 0.05,
+    "inertiaMinStartSpeed": 5,
+    "inertiaMaxStartSpeed": 720,
+    "inertiaTau": 0.15,
+    "inertiaStopSpeed": 1,
+    "inertiaMaxDuration": 1.0,
+    "keyTurnRate": 90,
+    "keyZoomStep": 10
+  },
+  "drag": [
+    {
+      "name": "Drag a full width to the right",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "dx": 1600,
+      "dy": 0,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 285.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Drag half the height down",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "dx": 0,
+      "dy": 450,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 0.0,
+        "pitch": 23.346063,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Pitch stops at the zenith",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 80.0,
+        "fov": 75.0
+      },
+      "dx": 0,
+      "dy": 900,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 0.0,
+        "pitch": 90.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Yaw wraps past 360",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 350.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "dx": -320,
+      "dy": 0,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 5.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Pitch stops at the nadir",
+      "source": "camera.md §4",
+      "before": {
+        "yaw": 0.0,
+        "pitch": -80.0,
+        "fov": 75.0
+      },
+      "dx": 0,
+      "dy": -900,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 0.0,
+        "pitch": -90.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Yaw wraps below 0",
+      "source": "camera.md §4",
+      "before": {
+        "yaw": 10.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "dx": 400,
+      "dy": 0,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 351.25,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Diagonal drag at narrow fov, square view",
+      "source": "camera.md §4",
+      "before": {
+        "yaw": 100.0,
+        "pitch": 10.0,
+        "fov": 30.0
+      },
+      "dx": -250,
+      "dy": -125,
+      "viewSize": {
+        "width": 1000,
+        "height": 1000
+      },
+      "after": {
+        "yaw": 107.5,
+        "pitch": 6.25,
+        "fov": 30.0
+      }
+    },
+    {
+      "name": "Drag with no movement",
+      "source": "camera.md §4",
+      "before": {
+        "yaw": 123.5,
+        "pitch": -12.0,
+        "fov": 60.0
+      },
+      "dx": 0,
+      "dy": 0,
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "after": {
+        "yaw": 123.5,
+        "pitch": -12.0,
+        "fov": 60.0
+      }
+    }
+  ],
+  "wheel": [
+    {
+      "name": "Wheel, one notch in",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "z": 1,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 66.817404
+      }
+    },
+    {
+      "name": "Wheel, one notch out",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "z": -1,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 84.184654
+      }
+    },
+    {
+      "name": "Zoom-in limit",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 32.0
+      },
+      "z": 3,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 30.0
+      }
+    },
+    {
+      "name": "Zoom-out limit",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 100.0
+      },
+      "z": -3,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 110.0
+      }
+    },
+    {
+      "name": "Six notches in halve the fov",
+      "source": "camera.md §6",
+      "before": {
+        "yaw": 200.0,
+        "pitch": -30.0,
+        "fov": 100.0
+      },
+      "z": 6,
+      "after": {
+        "yaw": 200.0,
+        "pitch": -30.0,
+        "fov": 50.0
+      }
+    },
+    {
+      "name": "Fractional trackpad scroll keeps yaw and pitch",
+      "source": "camera.md §6",
+      "before": {
+        "yaw": 45.0,
+        "pitch": 20.0,
+        "fov": 75.0
+      },
+      "z": 0.5,
+      "after": {
+        "yaw": 45.0,
+        "pitch": 20.0,
+        "fov": 70.790573
+      }
+    }
+  ],
+  "pinch": [
+    {
+      "name": "Pinch",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "scale": 1.5,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 50.0
+      }
+    },
+    {
+      "name": "Pinch out",
+      "source": "camera.md §6",
+      "before": {
+        "yaw": 10.0,
+        "pitch": 5.0,
+        "fov": 60.0
+      },
+      "scale": 0.8,
+      "after": {
+        "yaw": 10.0,
+        "pitch": 5.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Pinch in past the limit",
+      "source": "camera.md §6",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 40.0
+      },
+      "scale": 2,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 30.0
+      }
+    },
+    {
+      "name": "Pinch out past the limit",
+      "source": "camera.md §6",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 100.0
+      },
+      "scale": 0.5,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 110.0
+      }
+    }
+  ],
+  "inertiaStep": [
+    {
+      "name": "Inertia step",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 100,
+          "pitch": 0
+        },
+        "elapsed": 0
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 7.298743,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 51.341712,
+          "pitch": 0.0
+        },
+        "elapsed": 0.1,
+        "active": true
+      }
+    },
+    {
+      "name": "Inertia at the pitch limit",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 85.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 0,
+          "pitch": 100
+        },
+        "elapsed": 0
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 90.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 0.0,
+          "pitch": 0.0
+        },
+        "elapsed": 0.1,
+        "active": false
+      }
+    },
+    {
+      "name": "Yaw inertia continues when pitch hits the limit",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 0.0,
+        "pitch": -88.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 200,
+          "pitch": -100
+        },
+        "elapsed": 0
+      },
+      "dt": 0.05,
+      "after": {
+        "yaw": 8.504061,
+        "pitch": -90.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 143.306262,
+          "pitch": 0.0
+        },
+        "elapsed": 0.05,
+        "active": true
+      }
+    },
+    {
+      "name": "Inertia wraps yaw below 0",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 2.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": -100,
+          "pitch": 0
+        },
+        "elapsed": 0
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 354.701257,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": -51.341712,
+          "pitch": 0.0
+        },
+        "elapsed": 0.1,
+        "active": true
+      }
+    },
+    {
+      "name": "Inertia stops below the stop speed",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 5,
+          "pitch": 0
+        },
+        "elapsed": 0
+      },
+      "dt": 0.3,
+      "after": {
+        "yaw": 0.648499,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 0.0,
+          "pitch": 0.0
+        },
+        "elapsed": 0.3,
+        "active": false
+      }
+    },
+    {
+      "name": "Inertia stops at the maximum duration",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 720,
+          "pitch": 0
+        },
+        "elapsed": 0.95
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 52.550951,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 0.0,
+          "pitch": 0.0
+        },
+        "elapsed": 1.05,
+        "active": false
+      }
+    },
+    {
+      "name": "Two half steps equal one full step (first half)",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 100,
+          "pitch": 0
+        },
+        "elapsed": 0
+      },
+      "dt": 0.05,
+      "after": {
+        "yaw": 4.25203,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 71.653131,
+          "pitch": 0.0
+        },
+        "elapsed": 0.05,
+        "active": true
+      }
+    },
+    {
+      "name": "Two half steps equal one full step (second half)",
+      "source": "camera.md §5",
+      "before": {
+        "yaw": 4.25203,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertia": {
+        "velocity": {
+          "yaw": 71.653131,
+          "pitch": 0.0
+        },
+        "elapsed": 0.05
+      },
+      "dt": 0.05,
+      "after": {
+        "yaw": 7.298743,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 51.341712,
+          "pitch": 0.0
+        },
+        "elapsed": 0.1,
+        "active": true
+      }
+    }
+  ],
+  "release": [
+    {
+      "name": "Release after stopping",
+      "source": "camera.md §9",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -10,
+          "dy": 0
+        },
+        {
+          "t": 0.02,
+          "dx": -10,
+          "dy": 0
+        },
+        {
+          "t": 0.04,
+          "dx": -10,
+          "dy": 0
+        }
+      ],
+      "releaseTime": 0.1,
+      "velocity": null
+    },
+    {
+      "name": "Release while moving",
+      "source": "camera.md §5",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -16,
+          "dy": 0
+        },
+        {
+          "t": 0.02,
+          "dx": -16,
+          "dy": 0
+        },
+        {
+          "t": 0.04,
+          "dx": -16,
+          "dy": 0
+        },
+        {
+          "t": 0.06,
+          "dx": -16,
+          "dy": 0
+        }
+      ],
+      "releaseTime": 0.07,
+      "velocity": {
+        "yaw": 50.0,
+        "pitch": 0.0
+      }
+    },
+    {
+      "name": "Only samples inside the window count",
+      "source": "camera.md §5",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.02,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.04,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.06,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.08,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.1,
+          "dx": -16,
+          "dy": 4
+        },
+        {
+          "t": 0.12,
+          "dx": 8,
+          "dy": 4
+        },
+        {
+          "t": 0.14,
+          "dx": 8,
+          "dy": 4
+        },
+        {
+          "t": 0.16,
+          "dx": 8,
+          "dy": 4
+        },
+        {
+          "t": 0.18,
+          "dx": 8,
+          "dy": 4
+        },
+        {
+          "t": 0.2,
+          "dx": 8,
+          "dy": 4
+        }
+      ],
+      "releaseTime": 0.21,
+      "velocity": {
+        "yaw": -23.4375,
+        "pitch": 12.970035
+      }
+    },
+    {
+      "name": "Fast fling is capped at the maximum start speed",
+      "source": "camera.md §5",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -400,
+          "dy": 300
+        },
+        {
+          "t": 0.01,
+          "dx": -400,
+          "dy": 300
+        },
+        {
+          "t": 0.02,
+          "dx": -400,
+          "dy": 300
+        }
+      ],
+      "releaseTime": 0.025,
+      "velocity": {
+        "yaw": 554.004098,
+        "pitch": 459.868959
+      }
+    },
+    {
+      "name": "Slow drift below the minimum start speed",
+      "source": "camera.md §5",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -0.5,
+          "dy": 0
+        },
+        {
+          "t": 0.02,
+          "dx": -0.5,
+          "dy": 0
+        },
+        {
+          "t": 0.04,
+          "dx": -0.5,
+          "dy": 0
+        }
+      ],
+      "releaseTime": 0.05,
+      "velocity": null
+    },
+    {
+      "name": "A single sample in the window gives no inertia",
+      "source": "camera.md §5",
+      "view": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "samples": [
+        {
+          "t": 0.0,
+          "dx": -50,
+          "dy": 0
+        },
+        {
+          "t": 0.15,
+          "dx": -50,
+          "dy": 0
+        }
+      ],
+      "releaseTime": 0.16,
+      "velocity": null
+    }
+  ],
+  "defaultView": [
+    {
+      "name": "Default view with heading",
+      "source": "camera.md §9",
+      "gpano": {
+        "poseHeadingDegrees": 30,
+        "initialViewHeadingDegrees": 120
+      },
+      "after": {
+        "yaw": 90.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Default view without GPano",
+      "source": "camera.md §9",
+      "gpano": null,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Missing pose heading counts as 0",
+      "source": "camera.md §3",
+      "gpano": {
+        "initialViewHeadingDegrees": 120
+      },
+      "after": {
+        "yaw": 120.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Pose heading alone does not turn the view",
+      "source": "camera.md §3",
+      "gpano": {
+        "poseHeadingDegrees": 30
+      },
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Negative difference is normalised",
+      "source": "camera.md §3",
+      "gpano": {
+        "poseHeadingDegrees": 300,
+        "initialViewHeadingDegrees": 30
+      },
+      "after": {
+        "yaw": 90.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Difference of 360 normalises to 0",
+      "source": "camera.md §3",
+      "gpano": {
+        "poseHeadingDegrees": 0,
+        "initialViewHeadingDegrees": 360
+      },
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    }
+  ]
+}

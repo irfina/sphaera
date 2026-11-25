@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1 and T2 done.
-**Resume at:** T3 (shared fixtures: synthetic panoramas, core-case JSON from the spec worked examples).
+**Status:** In progress. T1, T2 and T3 done (T3's golden renders come with T6).
+**Resume at:** T4 (ViewerCore domain and use cases; run every case in `shared/fixtures/core-cases/camera.json`).
 
 ## Blockers
 
@@ -31,3 +31,4 @@ None.
 - 2026-11-25  T1 built: Xcode project, shared scheme, ViewerCore package, two app-config tests; verified from a fresh clone.
 - 2026-11-25  T1 closed: owner confirmed the project opens, runs and tests in Xcode with a clean git status.
 - 2026-11-25  T2 done: shared/spec/projection.md and camera.md. FOV defined as horizontal; inertia tau 0.15 s so the fastest fling settles within 1 s (US-02).
+- 2026-11-25  T3 done: synthetic panoramas (2048, 8192, GPano heading JPEG) with manifest; camera.json (38 cases) and projection.json. Spec worked examples recomputed independently; all matched. Golden renders deferred to T6 as planned.

@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "spec": "shared/spec/projection.md",
+  "description": "Pixel ray to longitude/latitude and texture UV (projection.md §7). Compare u modulo 1. A null longitude is undefined (looking straight up at the exact centre) and is not checked.",
+  "tolerance": {
+    "degrees": 0.0001,
+    "uv": 1e-06
+  },
+  "cases": [
+    {
+      "name": "centre, default",
+      "view": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 0.0,
+      "latitude": 0.0,
+      "u": 0.5,
+      "v": 0.5
+    },
+    {
+      "name": "centre, yaw 90",
+      "view": {
+        "yaw": 90,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 90.0,
+      "latitude": 0.0,
+      "u": 0.75,
+      "v": 0.5
+    },
+    {
+      "name": "centre, yaw 180",
+      "view": {
+        "yaw": 180,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 180.0,
+      "latitude": 0.0,
+      "u": 0.0,
+      "v": 0.5
+    },
+    {
+      "name": "centre, pitch 90",
+      "view": {
+        "yaw": 0,
+        "pitch": 90,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": null,
+      "latitude": 90.0,
+      "u": 0.5,
+      "v": 0.0
+    },
+    {
+      "name": "top-right corner",
+      "view": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 1,
+        "y": 1
+      },
+      "longitude": 45.0,
+      "latitude": 19.471221,
+      "u": 0.625,
+      "v": 0.391827
+    },
+    {
+      "name": "right edge, middle",
+      "view": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 1,
+        "y": 0
+      },
+      "longitude": 45.0,
+      "latitude": 0.0,
+      "u": 0.625,
+      "v": 0.5
+    },
+    {
+      "name": "left edge, middle",
+      "view": {
+        "yaw": 10,
+        "pitch": 0,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": -1,
+        "y": 0
+      },
+      "longitude": -35.0,
+      "latitude": 0.0,
+      "u": 0.402778,
+      "v": 0.5
+    },
+    {
+      "name": "top edge, middle",
+      "view": {
+        "yaw": 0,
+        "pitch": 30,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 0,
+        "y": 1
+      },
+      "longitude": 0.0,
+      "latitude": 56.565051,
+      "u": 0.5,
+      "v": 0.18575
+    },
+    {
+      "name": "right edge, looking straight up",
+      "view": {
+        "yaw": 0,
+        "pitch": 90,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 1000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 1,
+        "y": 0
+      },
+      "longitude": 90.0,
+      "latitude": 45.0,
+      "u": 0.75,
+      "v": 0.25
+    }
+  ]
+}

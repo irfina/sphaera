@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic panoramas from shared/fixtures/tools/make-fixtures.swift. Decoder tests in both apps open every file listed here and check these facts. Marker longitudes follow projection.md §1 (0 = image centre).",
+  "markers": {
+    "yaw0": { "longitude": 0, "latitude": 0, "colour": "red" },
+    "yaw90": { "longitude": 90, "latitude": 0, "colour": "green" },
+    "yaw180": { "longitude": 180, "latitude": 0, "colour": "blue", "note": "straddles the seam: half at each edge" },
+    "yaw270": { "longitude": -90, "latitude": 0, "colour": "yellow" },
+    "zenith": { "latitudeAbove": 80, "colour": "magenta" },
+    "nadir": { "latitudeBelow": -80, "colour": "cyan" }
+  },
+  "files": [
+    {
+      "file": "grid-2048x1024.png",
+      "width": 2048,
+      "height": 1024,
+      "gpano": null,
+      "defaultView": { "yaw": 0, "pitch": 0, "fov": 75 }
+    },
+    {
+      "file": "grid-8192x4096.png",
+      "width": 8192,
+      "height": 4096,
+      "gpano": null,
+      "defaultView": { "yaw": 0, "pitch": 0, "fov": 75 }
+    },
+    {
+      "file": "gpano-heading-2048x1024.jpg",
+      "width": 2048,
+      "height": 1024,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 2048,
+        "fullPanoHeightPixels": 1024,
+        "croppedAreaImageWidthPixels": 2048,
+        "croppedAreaImageHeightPixels": 1024,
+        "croppedAreaLeftPixels": 0,
+        "croppedAreaTopPixels": 0,
+        "poseHeadingDegrees": 30,
+        "initialViewHeadingDegrees": 120
+      },
+      "defaultView": { "yaw": 90, "pitch": 0, "fov": 75 }
+    }
+  ]
+}
