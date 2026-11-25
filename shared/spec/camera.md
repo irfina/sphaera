@@ -11,6 +11,8 @@
 | `pitch` | Latitude at the screen centre, in degrees. + is up. | [−90, +90], clamped |
 | `fov` | **Horizontal** field of view, in degrees | [30, 110], clamped |
 
+Both cores call this value object `Viewpoint` (ARCHITECTURE.md §3); this spec and USER-STORIES.md call it "the view".
+
 "FOV" in USER-STORIES.md means this horizontal FOV. The vertical FOV is derived from it and the view's aspect ratio (projection.md §4).
 
 All camera operations are **pure functions**. They take the current view, the input, the view size and, where relevant, the elapsed time, and return a new view. No implementation reads a clock or keeps hidden state.

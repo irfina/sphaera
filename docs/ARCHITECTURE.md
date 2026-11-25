@@ -85,7 +85,7 @@ The one open-photo session in a window. All view changes go through it.
 State: `empty` → `loading(Photo)` → `showing(Panorama | FlatPhoto)`; `showing` → `loading` when the user opens another photo or moves through the folder sequence.
 Invariants:
   - A failed load leaves the previous `showing` state unchanged (US-12)
-  - The view is always valid for the current panorama's coverage (see View)
+  - The view is always valid for the current panorama's coverage (see Viewpoint)
 
 ### Photo  (value object)
 A file reference plus decoded size and parsed metadata (`PhotoInfo`). Immutable.
@@ -97,15 +97,15 @@ A Photo plus its `Projection`. Created only by `PanoramaDetector` (US-06), or by
 `full` or `partial(CropArea)`. `CropArea` holds the GPano full width and height, cropped size and left/top offsets.
 Invariants: the crop lies within the full panorama; all values are greater than zero.
 
-### View  (value object)
-`yaw`, `pitch`, `fov` (horizontal field of view). Immutable; every change returns a new View. Semantics and constants: shared/spec/camera.md.
+### Viewpoint  (value object)
+The stories' "view": `yaw`, `pitch`, `fov` (horizontal field of view). Immutable; every change returns a new Viewpoint. Not named `View`, which clashes with `SwiftUI.View` (see §5). Semantics and constants: shared/spec/camera.md.
 Invariants:
   - `fov` ∈ [30°, 110°] (US-03)
   - `pitch` ∈ [−90°, +90°] (US-02)
   - `yaw` is normalised to [0°, 360°) for full panoramas. For partial panoramas, yaw and pitch are clamped so the view stays within the covered area (US-07).
 
 ### Camera  (domain service)
-Pure functions: drag delta → new View (US-02), zoom step → new View (US-03), key rate × time → new View (US-04), and inertia decay (US-02).
+Pure functions: drag delta → new Viewpoint (US-02), zoom step → new Viewpoint (US-03), key rate × time → new Viewpoint (US-04), and inertia decay (US-02).
 
 ### FolderSequence  (value object)
 An ordered list of supported photo URLs and the current index. Natural-sort order; wraps at both ends (US-09).
@@ -114,7 +114,7 @@ An ordered list of supported photo URLs and the current index. Natural-sort orde
 File name, pixel size, byte size, capture date?, camera model?, GPano fields? (US-11).
 
 ### Ports  (interfaces the core requires)
-`PhotoDecoder` (preview + full decode, metadata) · `PanoramaRenderer` (draw a View of a Panorama) · `FolderReader` (list sibling files).
+`PhotoDecoder` (preview + full decode, metadata) · `PanoramaRenderer` (draw a Panorama from a Viewpoint) · `FolderReader` (list sibling files).
 
 ## 4. Paradigm and conventions
 
@@ -153,4 +153,8 @@ Explicitly NOT enforced:
             using folder-synchronized groups. Reason: no extra tool for contributors;
             synchronized folders already avoid project-file churn. Revisit trigger:
             frequent merge conflicts in project.pbxproj.
+2026-11-25  Named the view value object Viewpoint instead of View, in both cores.
+            Reason: ViewerCore's View made every SwiftUI file that imports the core
+            ambiguous (`struct X: View` would not compile). The stories keep saying
+            "view"; only the type name differs.
 ```
