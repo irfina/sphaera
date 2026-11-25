@@ -262,3 +262,37 @@ So that I can trust it and don't have to bypass OS warnings.
      Then Windows shows a verified publisher and no SmartScreen "unrecognized app" block
 
 Tracked in: ROADMAP.md#traceability-matrix
+
+## US-14: View photos in multiple windows
+
+As a user,
+I want to open another photo without closing the current one,
+So that I can view or compare several photos at once.
+
+### Scenario: Open a photo in a new window
+    Given a window is showing a photo
+     When I choose File › Open and select a different supported photo
+     Then the new photo opens in a new window in its default view
+      And the first window still shows its photo with its view unchanged
+
+### Scenario: Open an empty new window
+    Given the app is running
+     When I choose File › New Window
+     Then a new window opens in the empty state from US-01
+
+### Scenario: Windows are independent
+    Given two windows are each showing a photo
+     When I change the view, browse the folder sequence or enter full screen in one window
+     Then the other window's photo and view are unchanged
+
+### Scenario: Drag and drop targets one window
+    Given two windows are open
+     When I drop a supported photo onto one of them
+     Then only that window's photo is replaced, as in US-01
+
+### Scenario: Close one window
+    Given two windows are each showing a photo
+     When I close one window
+     Then the other window stays open with its photo and view unchanged
+
+Tracked in: ROADMAP.md#traceability-matrix

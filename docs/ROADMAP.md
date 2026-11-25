@@ -37,3 +37,4 @@ Status is **derived**, mirrored from each phase's VERIFICATION.md. VERIFICATION.
 | US-11 Photo information | phase-02, phase-04 | Pending |
 | US-12 Clear errors | phase-02, phase-04 | Pending |
 | US-13 Install without warnings | phase-05 | Pending |
+| US-14 Multiple windows | phase-02, phase-04 | Pending |
