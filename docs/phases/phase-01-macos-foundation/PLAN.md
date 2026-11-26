@@ -34,6 +34,7 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 ## Deviations from ARCHITECTURE.md
 
 - **`Viewer.State.loading` holds the URL, not a `Photo`** (§3 says `loading(Photo)`). A Photo carries its decoded size and metadata, which don't exist until decoding finishes. Found in T4; the Windows core should do the same. Proposed for ARCHITECTURE.md §3 at the owner's discretion.
+- **UI tests live in their own target and folder, `ViewerUITests/`** (§2 lists UI tests under `ViewerTests/`). XCUITest needs a UI-testing bundle that drives the app from outside, so it can't share the app-hosted unit-test target. T7.
 - **`Viewer` opens in two synchronous steps** (`open(_:)` returns a `LoadRequest`; the adapter decodes and calls `finishLoading(_:with:)`). An `async` mutating method on a value held by the UI would hold exclusive access across the `await`, and input during loading would then trap. T4.
 
 ## Decisions needed before starting
@@ -117,12 +118,12 @@ Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of
 ### T7: Window, empty state, File › Open, drag and drop (implements US-01)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty state"
 
-- [ ] SwiftUI `WindowGroup` with the Metal view (`NSViewRepresentable` over `MTKView`)
-- [ ] Empty state: a centred prompt to open or drop a photo
-- [ ] File › Open (⌘O) with `fileImporter`, filtered to supported types
-- [ ] Drag and drop with `onDrop`; the dropped photo replaces the current one
-- [ ] Window title = file name
-- [ ] UI tests: empty state shows the prompt; opening a fixture sets the title and shows the default view
+- [x] SwiftUI `WindowGroup` with the Metal view (`UI/PanoramaView`, `NSViewRepresentable` over `MTKView`); one `UI/ViewerModel` per window ties the core `Viewer` to the decoder and renderer
+- [x] Empty state: a centred prompt to open or drop a photo, with an Open… button
+- [x] File › Open (⌘O) with `fileImporter`, filtered to supported types; the command reaches the focused window through `focusedSceneValue`
+- [x] Drag and drop with `dropDestination(for: URL.self)`; the dropped photo replaces the current one. Any file is accepted, so an unsupported one gets a plain alert instead of a silent refusal (full error UX is US-12).
+- [x] Window title = file name
+- [x] UI tests: empty state shows the prompt; opening a fixture sets the title and shows the default view (`ViewerUITests/OpenPhotoUITests`, 2 tests, File › Open through the real open panel). Model tests: `ViewerModelTests`, 6.
 
 ### T8: Input mapping (implements US-02, US-03, US-05)
 Covers scenarios: all of US-02 and US-03, and "Reset to the default view"

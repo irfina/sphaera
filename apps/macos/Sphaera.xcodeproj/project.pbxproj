@@ -18,11 +18,19 @@
 			remoteGlobalIDString = 5A0000000000000000000A01;
 			remoteInfo = Viewer;
 		};
+		5A0000000000000000000C02 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A0000000000000000000A01;
+			remoteInfo = Viewer;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		5A0000000000000000000201 /* Sphaera.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sphaera.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000202 /* ViewerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ViewerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A0000000000000000000204 /* ViewerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ViewerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000203 /* ViewerCore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = ViewerCore; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -35,6 +43,11 @@
 		5A0000000000000000000302 /* ViewerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ViewerTests;
+			sourceTree = "<group>";
+		};
+		5A0000000000000000000303 /* ViewerUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ViewerUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -55,6 +68,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000403 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -64,6 +84,7 @@
 				5A0000000000000000000203 /* ViewerCore */,
 				5A0000000000000000000301 /* Viewer */,
 				5A0000000000000000000302 /* ViewerTests */,
+				5A0000000000000000000303 /* ViewerUITests */,
 				5A0000000000000000000502 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -73,6 +94,7 @@
 			children = (
 				5A0000000000000000000201 /* Sphaera.app */,
 				5A0000000000000000000202 /* ViewerTests.xctest */,
+				5A0000000000000000000204 /* ViewerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,6 +146,27 @@
 			productReference = 5A0000000000000000000202 /* ViewerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5A0000000000000000000A03 /* ViewerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0000000000000000000B04 /* Build configuration list for PBXNativeTarget "ViewerUITests" */;
+			buildPhases = (
+				5A0000000000000000000603 /* Sources */,
+				5A0000000000000000000403 /* Frameworks */,
+				5A0000000000000000000703 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A0000000000000000000D02 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5A0000000000000000000303 /* ViewerUITests */,
+			);
+			name = ViewerUITests;
+			productName = ViewerUITests;
+			productReference = 5A0000000000000000000204 /* ViewerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -138,6 +181,10 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					5A0000000000000000000A02 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = 5A0000000000000000000A01;
+					};
+					5A0000000000000000000A03 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 5A0000000000000000000A01;
 					};
@@ -162,6 +209,7 @@
 			targets = (
 				5A0000000000000000000A01 /* Viewer */,
 				5A0000000000000000000A02 /* ViewerTests */,
+				5A0000000000000000000A03 /* ViewerUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -175,6 +223,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A0000000000000000000702 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000703 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -198,6 +253,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A0000000000000000000603 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -205,6 +267,11 @@
 			isa = PBXTargetDependency;
 			target = 5A0000000000000000000A01 /* Viewer */;
 			targetProxy = 5A0000000000000000000C01 /* PBXContainerItemProxy */;
+		};
+		5A0000000000000000000D02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A0000000000000000000A01 /* Viewer */;
+			targetProxy = 5A0000000000000000000C02 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -332,6 +399,34 @@
 			};
 			name = Release;
 		};
+		5A0000000000000000000807 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.irfina.sphaera.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Viewer;
+			};
+			name = Debug;
+		};
+		5A0000000000000000000808 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.irfina.sphaera.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Viewer;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -358,6 +453,15 @@
 			buildConfigurations = (
 				5A0000000000000000000805 /* Debug */,
 				5A0000000000000000000806 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A0000000000000000000B04 /* Build configuration list for PBXNativeTarget "ViewerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A0000000000000000000807 /* Debug */,
+				5A0000000000000000000808 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

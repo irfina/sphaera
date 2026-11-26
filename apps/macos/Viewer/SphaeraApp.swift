@@ -1,13 +1,14 @@
 import SwiftUI
-import ViewerCore
 
 @main
 struct SphaeraApp: App {
     var body: some Scene {
+        // WindowGroup, so multiple windows (US-14, phase-02) need no rework.
         WindowGroup {
-            // Placeholder window; the viewer, empty state and File › Open arrive in phase-01 T7.
-            Color.black
-                .frame(minWidth: 640, minHeight: 400)
+            ViewerWindow()
+        }
+        .commands {
+            OpenCommands()
         }
     }
 }

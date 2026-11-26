@@ -39,6 +39,17 @@
                ReferencedContainer = "container:Sphaera.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5A0000000000000000000A03"
+               BuildableName = "ViewerUITests.xctest"
+               BlueprintName = "ViewerUITests"
+               ReferencedContainer = "container:Sphaera.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

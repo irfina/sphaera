@@ -1,0 +1,106 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The content of one window: the panorama, or the empty-state prompt (US-01).
+struct ViewerWindow: View {
+    @State private var model = ViewerModel()
+    @State private var isDropTargeted = false
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let renderer = model.renderer {
+                PanoramaView(renderer: renderer)
+                    .opacity(model.isEmpty ? 0 : 1)
+            } else {
+                Text("This Mac has no Metal graphics device, so Sphaera can't show photos.")
+                    .foregroundStyle(.secondary)
+                    .padding()
+            }
+            if model.isEmpty {
+                EmptyState { model.isImporterPresented = true }
+            }
+            if model.isLoading {
+                ProgressView().controlSize(.large)
+            }
+        }
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .padding(4)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(minWidth: 640, minHeight: 400)
+        .navigationTitle(model.title)
+        .focusedSceneValue(\.viewerModel, model)
+        .fileImporter(
+            isPresented: $model.isImporterPresented,
+            allowedContentTypes: ImageIODecoder.supportedTypes
+        ) { result in
+            if case .success(let url) = result { open(url) }
+        }
+        // Accept any file: an unsupported one gets a message instead of a silent refusal.
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first(where: \.isFileURL) else { return false }
+            open(url)
+            return true
+        } isTargeted: { isDropTargeted = $0 }
+        .alert(
+            "“\(model.openFailure?.fileName ?? "")” can't be opened",
+            isPresented: Binding(
+                get: { model.openFailure != nil },
+                set: { if !$0 { model.openFailure = nil } }),
+            presenting: model.openFailure
+        ) { _ in
+            Button("OK") {}
+        } message: { failure in
+            Text(failure.error.message)
+        }
+    }
+
+    private func open(_ url: URL) {
+        Task { await model.open(url) }
+    }
+}
+
+private struct EmptyState: View {
+    let open: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "pano")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(.secondary)
+            Text("Open a 360° photo")
+                .font(.title2)
+            Text("Choose File › Open, or drop a photo here.")
+                .foregroundStyle(.secondary)
+            Button("Open…", action: open)
+                .controlSize(.large)
+                .padding(.top, 4)
+        }
+        .foregroundStyle(.white)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("emptyState")
+    }
+}
+
+extension FocusedValues {
+    /// The focused window's viewer, for menu commands.
+    @Entry var viewerModel: ViewerModel?
+}
+
+/// File › Open… (⌘O) for the focused window.
+struct OpenCommands: Commands {
+    @FocusedValue(\.viewerModel) private var model
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("Open…") { model?.isImporterPresented = true }
+                .keyboardShortcut("o")
+                .disabled(model == nil)
+        }
+    }
+}

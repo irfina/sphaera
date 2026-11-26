@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1–T6 done.
-**Resume at:** T7 (window, empty state, File › Open, drag and drop; host `MetalPanoramaRenderer` in an `MTKView` via `attach(to:)`).
+**Status:** In progress. T1–T7 done.
+**Resume at:** T8 (input mapping through `ViewerModel.apply(_:)`).
 
 ## Blockers
 
@@ -11,18 +11,22 @@ None.
 
 ## Waiting on owner
 
+- Try dropping a photo from Finder onto the window (XCUITest can't drive a Finder drop).
+
 - Review `shared/spec/camera.md` §2: the spec-owned tuning constants (inertia, zoom step, scroll scaling) are first guesses until the T8 manual checks.
 
 ## Environment (checked 2026-11-25)
 
 - Xcode 27.2, Swift 6.4.2, macOS 27.2.1, Apple Silicon (arm64)
+- UI tests need macOS automation mode, approved once by the owner (2026-11-26). Without it they fail with "Timed out while enabling automation mode".
 - `xcodebuild` prints a CoreSimulator "out of date" notice. It affects only iOS simulators and is harmless here.
 - Metal Toolchain 27B47 installed 2026-11-26 (`xcodebuild -downloadComponent MetalToolchain`). Xcode doesn't include it; without it, `.metal` files fail to build.
 
 ## Notes for later tasks
 
 - T7: create the renderer once per window and call `attach(to:)` on the `MTKView`; after `show(_:image:)` returns, drop the `PixelBuffer` (the renderer keeps only the texture). `MetalPanoramaRenderer.init` throws `noDevice` on a Mac without Metal; show a plain error.
-- T7/T8: call `renderer.draw(viewer.view)` after every intent and each inertia tick; unchanged Viewpoints cost nothing.
+- T8: send input through `ViewerModel.apply(_:)`, which already pushes the new Viewpoint to the renderer; unchanged Viewpoints cost nothing. While `viewer.isAnimating`, drive `.tick(dt:)` from a display link.
+- T7: the window stays at the default 640 × 400 minimum; no size or position restoration yet.
 - Renderer `show` can't report a texture allocation failure through the port (it draws black and logs). Revisit with US-12 error UX in phase-02.
 - T7: File › Open filters on `ImageIODecoder.supportedTypes`.
 - Not handled yet: EXIF orientation is ignored (panoramas are normally unrotated) and only the first image in a file is read.
@@ -46,3 +50,5 @@ None.
 - 2026-11-25  Core `View` renamed to `Viewpoint` (owner's decision) to avoid the clash with SwiftUI.View; ARCHITECTURE.md §3/§5 and camera.md §1 updated.
 - 2026-11-25  T5 done: ImageIODecoder + PixelBuffer in Viewer/Imaging. App tests 14/14 (12 decoder tests); core tests unchanged, 26/26.
 - 2026-11-26  T6 done: MetalPanoramaRenderer + Panorama.metal; projection.json on the GPU, seam, orientation, on-demand redraw and 7 golden renders (recorded, reviewed by eye). App tests 49/49, core 26/26. Closes T3's golden item.
+- 2026-11-26  T7 built: ViewerWindow (empty state, ⌘O, drop, title, plain open-failure alert), ViewerModel, PanoramaView; new ViewerUITests target (deviation recorded). Hosted tests pass (incl. 6 ViewerModelTests); UI tests blocked on automation-mode approval.
+- 2026-11-26  Automation mode approved. First UI run failed: the app showed its menu bar but no window (cause not found). The next three runs passed; full app suite 29/29 twice. Watch for it recurring.
