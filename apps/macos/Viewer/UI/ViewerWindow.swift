@@ -10,7 +10,7 @@ struct ViewerWindow: View {
         ZStack {
             Color.black
             if let renderer = model.renderer {
-                PanoramaView(renderer: renderer)
+                PanoramaView(model: model, renderer: renderer)
                     .opacity(model.isEmpty ? 0 : 1)
             } else {
                 Text("This Mac has no Metal graphics device, so Sphaera can't show photos.")
@@ -92,8 +92,9 @@ extension FocusedValues {
     @Entry var viewerModel: ViewerModel?
 }
 
-/// File › Open… (⌘O) for the focused window.
-struct OpenCommands: Commands {
+/// Menu commands for the focused window: File › Open… (⌘O, US-01) and View › Reset View
+/// ("0", US-05). Double-click reset lives in `InteractivePanoramaView`.
+struct ViewerCommands: Commands {
     @FocusedValue(\.viewerModel) private var model
 
     var body: some Commands {
@@ -101,6 +102,11 @@ struct OpenCommands: Commands {
             Button("Open…") { model?.isImporterPresented = true }
                 .keyboardShortcut("o")
                 .disabled(model == nil)
+        }
+        CommandGroup(after: .toolbar) {
+            Button("Reset View") { model?.apply(.reset) }
+                .keyboardShortcut("0", modifiers: [])
+                .disabled(model?.isEmpty ?? true)
         }
     }
 }

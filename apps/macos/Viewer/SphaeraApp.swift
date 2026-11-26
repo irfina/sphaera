@@ -8,7 +8,7 @@ struct SphaeraApp: App {
             ViewerWindow()
         }
         .commands {
-            OpenCommands()
+            ViewerCommands()
         }
     }
 }

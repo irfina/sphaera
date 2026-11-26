@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1–T7 done.
-**Resume at:** T8 (input mapping through `ViewerModel.apply(_:)`).
+**Status:** In progress. T1–T8 done, except T8's manual feel checks, which move to T9.
+**Resume at:** T9 (VERIFICATION.md). The owner runs the manual checks listed in T8.
 
 ## Blockers
 
@@ -25,12 +25,10 @@ None.
 ## Notes for later tasks
 
 - T7: create the renderer once per window and call `attach(to:)` on the `MTKView`; after `show(_:image:)` returns, drop the `PixelBuffer` (the renderer keeps only the texture). `MetalPanoramaRenderer.init` throws `noDevice` on a Mac without Metal; show a plain error.
-- T8: send input through `ViewerModel.apply(_:)`, which already pushes the new Viewpoint to the renderer; unchanged Viewpoints cost nothing. While `viewer.isAnimating`, drive `.tick(dt:)` from a display link.
 - T7: the window stays at the default 640 × 400 minimum; no size or position restoration yet.
 - Renderer `show` can't report a texture allocation failure through the port (it draws black and logs). Revisit with US-12 error UX in phase-02.
 - T7: File › Open filters on `ImageIODecoder.supportedTypes`.
 - Not handled yet: EXIF orientation is ignored (panoramas are normally unrotated) and only the first image in a file is read.
-- T8: `Viewer.Intent.dragMoved` takes y-down deltas; convert from AppKit's y-up. Wheel input is already in notches, so the precise-scroll division by `CameraConstants.preciseScrollPointsPerNotch` happens in the adapter.
 
 ## Known follow-ups (not in this phase)
 
@@ -52,3 +50,4 @@ None.
 - 2026-11-26  T6 done: MetalPanoramaRenderer + Panorama.metal; projection.json on the GPU, seam, orientation, on-demand redraw and 7 golden renders (recorded, reviewed by eye). App tests 49/49, core 26/26. Closes T3's golden item.
 - 2026-11-26  T7 built: ViewerWindow (empty state, ⌘O, drop, title, plain open-failure alert), ViewerModel, PanoramaView; new ViewerUITests target (deviation recorded). Hosted tests pass (incl. 6 ViewerModelTests); UI tests blocked on automation-mode approval.
 - 2026-11-26  Automation mode approved. First UI run failed: the app showed its menu bar but no window (cause not found). The next three runs passed; full app suite 29/29 twice. Watch for it recurring.
+- 2026-11-26  T8 done: InteractivePanoramaView (drag, double-click, scroll, pinch, inertia display link), InputMapping, View › Reset View ("0"). UI tests: use macOS `click(forDuration:thenDragTo:)`, not the touch-style `press(…)`, which sent the mouse to the window's resize edge. XCUITest scrolls in trackpad points. App tests 38/38 twice, core 26/26. Manual feel checks listed for T9.

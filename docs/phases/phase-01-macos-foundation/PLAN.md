@@ -128,12 +128,13 @@ Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty sta
 ### T8: Input mapping (implements US-02, US-03, US-05)
 Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 
-- [ ] Pointer drag → `Camera.drag`, with the scene moving with the pointer; release velocity → inertia
-- [ ] Release without movement → no inertia
-- [ ] Scroll wheel and trackpad pinch (`magnify`) → `Camera.zoom`
-- [ ] Reset: View › Reset View menu item, the "0" key, and double-click → `Camera.reset`
-- [ ] The UI layer contains no viewing constants; all of them come from ViewerCore
-- [ ] Manual check list for VERIFICATION.md: drag feel, inertia stop time, pinch on a trackpad
+- [x] Pointer drag → `Camera.drag`, with the scene moving with the pointer; release velocity → inertia. `UI/InteractivePanoramaView` (an `MTKView` subclass) sends `Viewer.Intent`s through `ViewerModel.apply(_:)`; a display link runs only while `viewer.isAnimating`, its first tick timed from the release event.
+- [x] Release without movement → no inertia (the core's `STILL_TIME` rule; camera.json release cases)
+- [x] Scroll wheel and trackpad pinch (`magnify`) → `Camera.zoom`, converted in `UI/InputMapping` per camera.md §6
+- [x] Reset: View › Reset View menu item, the "0" key (the menu item's shortcut), and double-click → `Camera.reset`. The open-panel UI test types a path containing "0", so it also checks the bare shortcut doesn't swallow typing there.
+- [x] The UI layer contains no viewing constants; all of them come from ViewerCore (`InputMapping` uses `CameraConstants.preciseScrollPointsPerNotch`)
+- [x] Tests: `InputMappingTests` (6) and `LookAroundUITests` (3: drag direction and "0" reset, double-click and menu reset, scroll zoom)
+- [ ] Manual check list for VERIFICATION.md: drag feel, inertia stop time, pinch on a trackpad, mouse-wheel zoom step, trackpad scroll-zoom speed (`PRECISE_SCROLL_POINTS_PER_NOTCH` is still a first guess), drop from Finder (T7). Owner runs these in T9.
 
 ### T9: Phase verification
 - [ ] Create VERIFICATION.md: for each scenario in the coverage table, record the evidence (test name or manual check), the result, and the date
