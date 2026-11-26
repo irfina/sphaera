@@ -7,7 +7,7 @@ Test data that both apps run against, so the macOS and Windows cores and rendere
 | `core-cases/camera.json` | Camera cases: drag, wheel, pinch, inertia step, release velocity, default view. Also the constants table from camera.md §2, so each core can assert its own copy matches. | Core tests (macOS T4, Windows phase-03) |
 | `core-cases/projection.json` | Pixel → (λ, φ) → (u, v) cases from projection.md §7 | Renderer checks (macOS T6, Windows phase-03) |
 | `panoramas/` | Generated 2:1 equirectangular panoramas, listed with their expected facts in `panoramas/manifest.json` | Decoder tests (T5), golden renders (T6), manual checks |
-| `golden/` | Reference renders at fixed views. Not yet present: T6 generates them, then they are reviewed and committed. | Renderer tests |
+| `golden/` | Reference renders at fixed views, listed in `golden/manifest.json` with the per-pixel tolerance. Recorded by the macOS renderer (T6) and reviewed by eye. | Renderer tests (macOS T6, Windows phase-03) |
 | `tools/make-fixtures.swift` | Generator for `panoramas/` | — |
 
 ## Rules

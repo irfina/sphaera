@@ -22,6 +22,8 @@ macOS (run from the repo root; Xcode 16 or later):
 - App build:  `xcodebuild -project apps/macos/Sphaera.xcodeproj -scheme Sphaera -destination "platform=macOS" build`
 - App tests:  `xcodebuild -project apps/macos/Sphaera.xcodeproj -scheme Sphaera -destination "platform=macOS" test`
 - Never edit `project.pbxproj` just to add, move or delete source files; synchronized folders handle that.
+- Shaders need the Metal Toolchain, which Xcode doesn't install: `xcodebuild -downloadComponent MetalToolchain` (once per Xcode version).
+- Re-record golden renders (`shared/fixtures/golden/`) only after an intended rendering change: prefix the app-tests command with `TEST_RUNNER_SPHAERA_RECORD_GOLDEN=1`, review the PNGs by eye, then commit.
 
 Windows: to be defined in phase-03.
 

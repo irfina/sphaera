@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1–T5 done (T3's golden renders come with T6).
-**Resume at:** T6 (Metal renderer implementing `PanoramaRenderer` with `Image = PixelBuffer`).
+**Status:** In progress. T1–T6 done.
+**Resume at:** T7 (window, empty state, File › Open, drag and drop; host `MetalPanoramaRenderer` in an `MTKView` via `attach(to:)`).
 
 ## Blockers
 
@@ -17,10 +17,13 @@ None.
 
 - Xcode 27.2, Swift 6.4.2, macOS 27.2.1, Apple Silicon (arm64)
 - `xcodebuild` prints a CoreSimulator "out of date" notice. It affects only iOS simulators and is harmless here.
+- Metal Toolchain 27B47 installed 2026-11-26 (`xcodebuild -downloadComponent MetalToolchain`). Xcode doesn't include it; without it, `.metal` files fail to build.
 
 ## Notes for later tasks
 
-- T6: upload `PixelBuffer` as `.rgba8Unorm_srgb` and generate mipmaps on the GPU. A 16384 × 8192 buffer is 512 MB, so release it once the texture exists.
+- T7: create the renderer once per window and call `attach(to:)` on the `MTKView`; after `show(_:image:)` returns, drop the `PixelBuffer` (the renderer keeps only the texture). `MetalPanoramaRenderer.init` throws `noDevice` on a Mac without Metal; show a plain error.
+- T7/T8: call `renderer.draw(viewer.view)` after every intent and each inertia tick; unchanged Viewpoints cost nothing.
+- Renderer `show` can't report a texture allocation failure through the port (it draws black and logs). Revisit with US-12 error UX in phase-02.
 - T7: File › Open filters on `ImageIODecoder.supportedTypes`.
 - Not handled yet: EXIF orientation is ignored (panoramas are normally unrotated) and only the first image in a file is read.
 - T8: `Viewer.Intent.dragMoved` takes y-down deltas; convert from AppKit's y-up. Wheel input is already in notches, so the precise-scroll division by `CameraConstants.preciseScrollPointsPerNotch` happens in the adapter.
@@ -42,3 +45,4 @@ None.
 - 2026-11-25  T4 done: Viewpoint, Camera, DragTracker, Photo/PhotoInfo/GPano/Panorama/Projection, Viewer, ports. Core tests: 38/38 camera.json cases plus Viewpoint and Viewer tests (26 tests); app build and tests pass. Two deviations recorded in PLAN.md (loading holds a URL; two-step open).
 - 2026-11-25  Core `View` renamed to `Viewpoint` (owner's decision) to avoid the clash with SwiftUI.View; ARCHITECTURE.md §3/§5 and camera.md §1 updated.
 - 2026-11-25  T5 done: ImageIODecoder + PixelBuffer in Viewer/Imaging. App tests 14/14 (12 decoder tests); core tests unchanged, 26/26.
+- 2026-11-26  T6 done: MetalPanoramaRenderer + Panorama.metal; projection.json on the GPU, seam, orientation, on-demand redraw and 7 golden renders (recorded, reviewed by eye). App tests 49/49, core 26/26. Closes T3's golden item.
