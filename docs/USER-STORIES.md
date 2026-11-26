@@ -296,3 +296,39 @@ So that I can view or compare several photos at once.
      Then the other window stays open with its photo and view unchanged
 
 Tracked in: ROADMAP.md#traceability-matrix
+
+## US-15: Export the current view
+
+As a user,
+I want to save what I am looking at as a JPEG,
+So that I can share or keep a regular photo of one part of the scene.
+
+### Scenario: Export the view to a JPEG file
+    Given a photo is open
+     When I choose File › Export View… and pick a location in the save dialog
+     Then a JPEG file is written there showing exactly the current view (yaw, pitch and FOV)
+      And its pixel dimensions match the view's size on screen, at the display's full pixel density
+      And it contains no app chrome, panels or overlays
+      And the save dialog suggests the photo's file name with "-view.jpg" in place of its extension
+
+### Scenario: The original photo is untouched
+    Given a photo is open
+     When I export the view
+     Then the open photo's file is not modified (PRODUCT.md C-6)
+      And the view direction and FOV are unchanged
+
+### Scenario: Cancel the export
+    Given the save dialog for File › Export View… is showing
+     When I cancel it
+     Then no file is written and the view is unchanged
+
+### Scenario: Export cannot be written
+    Given a photo is open
+     When I export the view to a location that cannot be written
+     Then a message names the file and says it could not be saved, and why
+
+### Scenario: Nothing to export
+    Given the app is running with no photo open
+     Then File › Export View… is unavailable
+
+Tracked in: ROADMAP.md#traceability-matrix

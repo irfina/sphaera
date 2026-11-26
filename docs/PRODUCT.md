@@ -41,7 +41,7 @@ People who have 360° photos on their computer (from consumer 360° cameras, pho
 - Virtual tours, hotspots or linking between photos
 - VR headset output
 - Library or catalogue management (albums, tags, ratings, import)
-- Sharing, cloud sync or export to other formats
+- Sharing, cloud sync, or converting a photo to another format (saving a JPEG snapshot of the current view, US-15, is in scope)
 - Linux, iOS, Android or web versions
 - Cubemap, fisheye or other non-equirectangular input formats
 
