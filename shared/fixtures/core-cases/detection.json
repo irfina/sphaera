@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "spec": "shared/spec/detection.md",
+  "description": "Detection cases (detection.md §2–§3). width and height are as displayed, after EXIF orientation. gpano holds only the fields present in the file; null means no GPano XMP. expected.kind is panorama or flat; a panorama has projection full or partial, and a partial one its crop in degrees.",
+  "tolerance": {
+    "degrees": 0.0001
+  },
+  "cases": [
+    {
+      "name": "2:1, no XMP",
+      "source": "detection.md §7",
+      "width": 2048,
+      "height": 1024,
+      "gpano": null,
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "+1% boundary",
+      "source": "detection.md §7",
+      "width": 2020,
+      "height": 1000,
+      "gpano": null,
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "just past +1%",
+      "source": "detection.md §7",
+      "width": 2021,
+      "height": 1000,
+      "gpano": null,
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "−1% boundary",
+      "source": "detection.md §7",
+      "width": 1980,
+      "height": 1000,
+      "gpano": null,
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "just past −1%",
+      "source": "detection.md §7",
+      "width": 1979,
+      "height": 1000,
+      "gpano": null,
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "4:3",
+      "source": "detection.md §7",
+      "width": 1600,
+      "height": 1200,
+      "gpano": null,
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "portrait 1:2",
+      "source": "detection.md §2",
+      "width": 1024,
+      "height": 2048,
+      "gpano": null,
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "odd height, exactly within 1%",
+      "source": "detection.md §2",
+      "width": 4041,
+      "height": 2010,
+      "gpano": null,
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "marked, not 2:1",
+      "source": "detection.md §7",
+      "width": 3000,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular"
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "marked, odd case and spaces",
+      "source": "detection.md §7",
+      "width": 3000,
+      "height": 1000,
+      "gpano": {
+        "projectionType": " Equirectangular "
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "other projection, 2:1",
+      "source": "detection.md §7",
+      "width": 2048,
+      "height": 1024,
+      "gpano": {
+        "projectionType": "cylindrical"
+      },
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "GPano heading only, 2:1",
+      "source": "detection.md §2",
+      "width": 2048,
+      "height": 1024,
+      "gpano": {
+        "poseHeadingDegrees": 30
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "GPano crop without ProjectionType, 4:3",
+      "source": "detection.md §2",
+      "width": 1600,
+      "height": 1200,
+      "gpano": {
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "flat"
+      }
+    },
+    {
+      "name": "partial",
+      "source": "detection.md §7",
+      "width": 2400,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "partial",
+        "crop": {
+          "lonMin": -140.0,
+          "lonSpan": 240.0,
+          "latMax": 60.0,
+          "latSpan": 100.0
+        }
+      }
+    },
+    {
+      "name": "partial, resized image keeps its area",
+      "source": "detection.md §3",
+      "width": 1200,
+      "height": 500,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "partial",
+        "crop": {
+          "lonMin": -140.0,
+          "lonSpan": 240.0,
+          "latMax": 60.0,
+          "latSpan": 100.0
+        }
+      }
+    },
+    {
+      "name": "horizontal band",
+      "source": "detection.md §7",
+      "width": 4096,
+      "height": 1024,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 4096,
+        "fullPanoHeightPixels": 2048,
+        "croppedAreaImageWidthPixels": 4096,
+        "croppedAreaImageHeightPixels": 1024,
+        "croppedAreaLeftPixels": 0,
+        "croppedAreaTopPixels": 512
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "partial",
+        "crop": {
+          "lonMin": -180.0,
+          "lonSpan": 360.0,
+          "latMax": 45.0,
+          "latSpan": 90.0
+        }
+      }
+    },
+    {
+      "name": "narrow crop",
+      "source": "detection.md §3",
+      "width": 900,
+      "height": 600,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 900,
+        "croppedAreaImageHeightPixels": 600,
+        "croppedAreaLeftPixels": 1350,
+        "croppedAreaTopPixels": 600
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "partial",
+        "crop": {
+          "lonMin": -45.0,
+          "lonSpan": 90.0,
+          "latMax": 30.0,
+          "latSpan": 60.0
+        }
+      }
+    },
+    {
+      "name": "crop is the whole sphere",
+      "source": "detection.md §7",
+      "width": 2048,
+      "height": 1024,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 2048,
+        "fullPanoHeightPixels": 1024,
+        "croppedAreaImageWidthPixels": 2048,
+        "croppedAreaImageHeightPixels": 1024,
+        "croppedAreaLeftPixels": 0,
+        "croppedAreaTopPixels": 0
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "crop past the right edge",
+      "source": "detection.md §7",
+      "width": 2400,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 1300,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "crop field missing",
+      "source": "detection.md §7",
+      "width": 2400,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "zero crop width",
+      "source": "detection.md §3",
+      "width": 2400,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 0,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    },
+    {
+      "name": "non-integer crop value",
+      "source": "detection.md §3",
+      "width": 2400,
+      "height": 1000,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400.5,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "expected": {
+        "kind": "panorama",
+        "projection": "full"
+      }
+    }
+  ]
+}

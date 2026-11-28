@@ -1,13 +1,36 @@
 {
-  "schemaVersion": 1,
-  "description": "Synthetic panoramas from shared/fixtures/tools/make-fixtures.swift. Decoder tests in both apps open every file listed here and check these facts. Marker longitudes follow projection.md §1 (0 = image centre).",
+  "schemaVersion": 2,
+  "description": "Synthetic photos from shared/fixtures/tools/make-fixtures.swift. Decoder tests in both apps open every file listed here and check these facts. Marker longitudes follow projection.md §1 (0 = centre of the full panorama). width and height are as displayed, after orientation (detection.md §5). shownAs is the detection result (detection.md §6): panorama, partialPanorama or flat. markers is true where the marker colours can be sampled at their full-panorama positions. crop is in degrees (detection.md §3). defaultView is for a 1600 × 900 view and null for flat photos. exif holds only what the file contains.",
   "markers": {
-    "yaw0": { "longitude": 0, "latitude": 0, "colour": "red" },
-    "yaw90": { "longitude": 90, "latitude": 0, "colour": "green" },
-    "yaw180": { "longitude": 180, "latitude": 0, "colour": "blue", "note": "straddles the seam: half at each edge" },
-    "yaw270": { "longitude": -90, "latitude": 0, "colour": "yellow" },
-    "zenith": { "latitudeAbove": 80, "colour": "magenta" },
-    "nadir": { "latitudeBelow": -80, "colour": "cyan" }
+    "yaw0": {
+      "longitude": 0,
+      "latitude": 0,
+      "colour": "red"
+    },
+    "yaw90": {
+      "longitude": 90,
+      "latitude": 0,
+      "colour": "green"
+    },
+    "yaw180": {
+      "longitude": 180,
+      "latitude": 0,
+      "colour": "blue",
+      "note": "straddles the seam: half at each edge"
+    },
+    "yaw270": {
+      "longitude": -90,
+      "latitude": 0,
+      "colour": "yellow"
+    },
+    "zenith": {
+      "latitudeAbove": 80,
+      "colour": "magenta"
+    },
+    "nadir": {
+      "latitudeBelow": -80,
+      "colour": "cyan"
+    }
   },
   "files": [
     {
@@ -15,14 +38,30 @@
       "width": 2048,
       "height": 1024,
       "gpano": null,
-      "defaultView": { "yaw": 0, "pitch": 0, "fov": 75 }
+      "defaultView": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "shownAs": "panorama",
+      "markers": true,
+      "orientation": 1,
+      "exif": null
     },
     {
       "file": "grid-8192x4096.png",
       "width": 8192,
       "height": 4096,
       "gpano": null,
-      "defaultView": { "yaw": 0, "pitch": 0, "fov": 75 }
+      "defaultView": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "shownAs": "panorama",
+      "markers": true,
+      "orientation": 1,
+      "exif": null
     },
     {
       "file": "gpano-heading-2048x1024.jpg",
@@ -39,7 +78,153 @@
         "poseHeadingDegrees": 30,
         "initialViewHeadingDegrees": 120
       },
-      "defaultView": { "yaw": 90, "pitch": 0, "fov": 75 }
+      "defaultView": {
+        "yaw": 90,
+        "pitch": 0,
+        "fov": 75
+      },
+      "shownAs": "panorama",
+      "markers": true,
+      "orientation": 1,
+      "exif": null
+    },
+    {
+      "file": "partial-2400x1000.jpg",
+      "width": 2400,
+      "height": 1000,
+      "shownAs": "partialPanorama",
+      "markers": false,
+      "orientation": 1,
+      "exif": {
+        "captureDate": "2026-11-29T10:30:00",
+        "cameraModel": "Sphaera Synthetic Camera",
+        "exifDateTimeOriginal": "2026:11:29 10:30:00"
+      },
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 3600,
+        "fullPanoHeightPixels": 1800,
+        "croppedAreaImageWidthPixels": 2400,
+        "croppedAreaImageHeightPixels": 1000,
+        "croppedAreaLeftPixels": 400,
+        "croppedAreaTopPixels": 300
+      },
+      "crop": {
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "defaultView": {
+        "yaw": 340,
+        "pitch": 0,
+        "fov": 75
+      },
+      "note": "Crop P. Markers sit at crop-relative positions: red (λ 0) at x 1400, green (λ 90) at x 2300, yellow (λ −90) at x 500, all at y 600 (equator)."
+    },
+    {
+      "file": "band-4096x1024.jpg",
+      "width": 4096,
+      "height": 1024,
+      "shownAs": "partialPanorama",
+      "markers": false,
+      "orientation": 1,
+      "exif": null,
+      "gpano": {
+        "projectionType": "equirectangular",
+        "fullPanoWidthPixels": 4096,
+        "fullPanoHeightPixels": 2048,
+        "croppedAreaImageWidthPixels": 4096,
+        "croppedAreaImageHeightPixels": 1024,
+        "croppedAreaLeftPixels": 0,
+        "croppedAreaTopPixels": 512
+      },
+      "crop": {
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "defaultView": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "note": "Crop B: full 360°, φ ∈ [−45°, 45°]. No pole caps."
+    },
+    {
+      "file": "gpano-equirect-3000x1000.jpg",
+      "width": 3000,
+      "height": 1000,
+      "shownAs": "panorama",
+      "markers": false,
+      "orientation": 1,
+      "exif": null,
+      "gpano": {
+        "projectionType": "equirectangular"
+      },
+      "defaultView": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "note": "The 2048 × 1024 grid stretched to 3:1; marked equirectangular with no crop fields (detection.md §2 rule 1)."
+    },
+    {
+      "file": "aspect-2020x1000.png",
+      "width": 2020,
+      "height": 1000,
+      "shownAs": "panorama",
+      "markers": false,
+      "orientation": 1,
+      "exif": null,
+      "gpano": null,
+      "defaultView": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "note": "At the +1% boundary (detection.md §2 rule 3)."
+    },
+    {
+      "file": "aspect-2021x1000.png",
+      "width": 2021,
+      "height": 1000,
+      "shownAs": "flat",
+      "markers": false,
+      "orientation": 1,
+      "exif": null,
+      "gpano": null,
+      "defaultView": null,
+      "note": "Just past the +1% boundary."
+    },
+    {
+      "file": "flat-1600x1200.png",
+      "width": 1600,
+      "height": 1200,
+      "shownAs": "flat",
+      "markers": false,
+      "orientation": 1,
+      "exif": null,
+      "gpano": null,
+      "defaultView": null,
+      "note": "Corners: red top-left, green top-right, blue bottom-left, yellow bottom-right; \"TOP\" label at the top."
+    },
+    {
+      "file": "flat-orientation6-1600x1200.jpg",
+      "width": 1600,
+      "height": 1200,
+      "shownAs": "flat",
+      "markers": false,
+      "orientation": 6,
+      "exif": {
+        "captureDate": "2026-11-29T10:30:00",
+        "cameraModel": "Sphaera Synthetic Camera",
+        "exifDateTimeOriginal": "2026:11:29 10:30:00"
+      },
+      "gpano": null,
+      "defaultView": null,
+      "note": "Stored 1200 × 1600 with EXIF orientation 6; displays exactly like flat-1600x1200.png."
     }
   ]
 }

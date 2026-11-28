@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 1,
+  "spec": "shared/spec/folder.md",
+  "description": "Folder sequence cases. sort: names → natural order (folder.md §2). members: what the FolderReader adapter listed (regularFile after following links) and the opened photo → the sorted sequence (§1). step: next or previous from current (§3). Names may contain NFD text on purpose.",
+  "sort": [
+    {
+      "name": "numbers by value",
+      "source": "folder.md §5",
+      "names": [
+        "IMG_10.jpg",
+        "IMG_2.jpg",
+        "IMG_1.jpg"
+      ],
+      "expected": [
+        "IMG_1.jpg",
+        "IMG_2.jpg",
+        "IMG_10.jpg"
+      ]
+    },
+    {
+      "name": "case ignored",
+      "source": "folder.md §5",
+      "names": [
+        "b.jpg",
+        "A.jpg",
+        "c.JPG"
+      ],
+      "expected": [
+        "A.jpg",
+        "b.jpg",
+        "c.JPG"
+      ]
+    },
+    {
+      "name": "leading zeros tie-break",
+      "source": "folder.md §5",
+      "names": [
+        "a1.jpg",
+        "a01.jpg",
+        "a001.jpg"
+      ],
+      "expected": [
+        "a001.jpg",
+        "a01.jpg",
+        "a1.jpg"
+      ]
+    },
+    {
+      "name": "digits before text",
+      "source": "folder.md §5",
+      "names": [
+        "x.jpg",
+        "1.jpg"
+      ],
+      "expected": [
+        "1.jpg",
+        "x.jpg"
+      ]
+    },
+    {
+      "name": "upper and lower case tie-break",
+      "source": "folder.md §2",
+      "names": [
+        "a.jpg",
+        "A.jpg"
+      ],
+      "expected": [
+        "A.jpg",
+        "a.jpg"
+      ]
+    },
+    {
+      "name": "several number runs",
+      "source": "folder.md §2",
+      "names": [
+        "pano 2 - 10.jpg",
+        "pano 2 - 9.jpg",
+        "pano 10 - 1.jpg",
+        "pano 1 - 99.jpg"
+      ],
+      "expected": [
+        "pano 1 - 99.jpg",
+        "pano 2 - 9.jpg",
+        "pano 2 - 10.jpg",
+        "pano 10 - 1.jpg"
+      ]
+    },
+    {
+      "name": "very long numbers",
+      "source": "folder.md §2",
+      "names": [
+        "p123456789012345678901234567890.jpg",
+        "p99.jpg"
+      ],
+      "expected": [
+        "p99.jpg",
+        "p123456789012345678901234567890.jpg"
+      ]
+    },
+    {
+      "name": "prefix comes first",
+      "source": "folder.md §2",
+      "names": [
+        "IMG.jpg",
+        "IMG_1.jpg",
+        "IMG"
+      ],
+      "expected": [
+        "IMG",
+        "IMG.jpg",
+        "IMG_1.jpg"
+      ]
+    },
+    {
+      "name": "extension takes part",
+      "source": "folder.md §2",
+      "names": [
+        "a.png",
+        "a.jpg",
+        "a-1.jpg"
+      ],
+      "expected": [
+        "a-1.jpg",
+        "a.jpg",
+        "a.png"
+      ]
+    },
+    {
+      "name": "non-ASCII by code point",
+      "source": "folder.md §2",
+      "names": [
+        "é.jpg",
+        "f.jpg",
+        "e.jpg",
+        "É.jpg"
+      ],
+      "expected": [
+        "e.jpg",
+        "f.jpg",
+        "É.jpg",
+        "é.jpg"
+      ]
+    },
+    {
+      "name": "NFC and NFD forms sort together",
+      "source": "folder.md §2",
+      "names": [
+        "café 2.jpg",
+        "café 1.jpg",
+        "cafe 3.jpg"
+      ],
+      "expected": [
+        "cafe 3.jpg",
+        "café 1.jpg",
+        "café 2.jpg"
+      ]
+    }
+  ],
+  "members": [
+    {
+      "name": "members only",
+      "source": "folder.md §5",
+      "entries": [
+        {
+          "name": "a.jpg",
+          "regularFile": true
+        },
+        {
+          "name": ".b.jpg",
+          "regularFile": true
+        },
+        {
+          "name": "notes.txt",
+          "regularFile": true
+        },
+        {
+          "name": "d.HEIC",
+          "regularFile": true
+        },
+        {
+          "name": "c.png",
+          "regularFile": false
+        }
+      ],
+      "opened": "a.jpg",
+      "expected": [
+        "a.jpg",
+        "d.HEIC"
+      ]
+    },
+    {
+      "name": "every supported extension, any case",
+      "source": "folder.md §1",
+      "entries": [
+        {
+          "name": "1.jpg",
+          "regularFile": true
+        },
+        {
+          "name": "2.JPEG",
+          "regularFile": true
+        },
+        {
+          "name": "3.png",
+          "regularFile": true
+        },
+        {
+          "name": "4.Heic",
+          "regularFile": true
+        },
+        {
+          "name": "5.heif",
+          "regularFile": true
+        },
+        {
+          "name": "6.tif",
+          "regularFile": true
+        },
+        {
+          "name": "7.gif",
+          "regularFile": true
+        },
+        {
+          "name": "x.jpgx",
+          "regularFile": true
+        }
+      ],
+      "opened": "1.jpg",
+      "expected": [
+        "1.jpg",
+        "2.JPEG",
+        "3.png",
+        "4.Heic",
+        "5.heif"
+      ]
+    },
+    {
+      "name": "AppleDouble files are hidden",
+      "source": "folder.md §1",
+      "entries": [
+        {
+          "name": "._a.jpg",
+          "regularFile": true
+        },
+        {
+          "name": "a.jpg",
+          "regularFile": true
+        }
+      ],
+      "opened": "a.jpg",
+      "expected": [
+        "a.jpg"
+      ]
+    },
+    {
+      "name": "opened photo with an unusual extension is kept",
+      "source": "folder.md §1",
+      "entries": [
+        {
+          "name": "pano.jpg",
+          "regularFile": true
+        },
+        {
+          "name": "pano.dat",
+          "regularFile": true
+        },
+        {
+          "name": "readme.txt",
+          "regularFile": true
+        }
+      ],
+      "opened": "pano.dat",
+      "expected": [
+        "pano.dat",
+        "pano.jpg"
+      ]
+    },
+    {
+      "name": "no extension",
+      "source": "folder.md §1",
+      "entries": [
+        {
+          "name": "jpg",
+          "regularFile": true
+        },
+        {
+          "name": "a.jpg",
+          "regularFile": true
+        }
+      ],
+      "opened": "a.jpg",
+      "expected": [
+        "a.jpg"
+      ]
+    }
+  ],
+  "step": [
+    {
+      "name": "next",
+      "source": "folder.md §3",
+      "sequence": [
+        "a",
+        "b",
+        "c"
+      ],
+      "current": "a",
+      "step": "next",
+      "expected": "b"
+    },
+    {
+      "name": "previous",
+      "source": "folder.md §3",
+      "sequence": [
+        "a",
+        "b",
+        "c"
+      ],
+      "current": "b",
+      "step": "previous",
+      "expected": "a"
+    },
+    {
+      "name": "next wraps",
+      "source": "folder.md §5",
+      "sequence": [
+        "a",
+        "b",
+        "c"
+      ],
+      "current": "c",
+      "step": "next",
+      "expected": "a"
+    },
+    {
+      "name": "previous wraps",
+      "source": "folder.md §5",
+      "sequence": [
+        "a",
+        "b",
+        "c"
+      ],
+      "current": "a",
+      "step": "previous",
+      "expected": "c"
+    },
+    {
+      "name": "single photo",
+      "source": "folder.md §5",
+      "sequence": [
+        "a"
+      ],
+      "current": "a",
+      "step": "next",
+      "expected": "a"
+    },
+    {
+      "name": "single photo, previous",
+      "source": "folder.md §3",
+      "sequence": [
+        "a"
+      ],
+      "current": "a",
+      "step": "previous",
+      "expected": "a"
+    }
+  ]
+}

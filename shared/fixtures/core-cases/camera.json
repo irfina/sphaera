@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "spec": "shared/spec/camera.md",
-  "description": "Table-driven camera cases. Every case must pass in ViewerCore (Swift) and Viewer.Core (C#). Angles in degrees, times in seconds, sizes in view points with y down.",
+  "description": "Table-driven camera cases. Every case must pass in ViewerCore (Swift) and Viewer.Core (C#). Angles in degrees, times in seconds, sizes in view points with y down. keyTurn/keyZoom: camera.md §7 on a full panorama. coverage: camera.md §10 on a partial panorama; crop is in degrees (detection.md §3), op names the operation, and before is null for defaultView.",
   "tolerance": {
     "degrees": 0.0001,
     "degreesPerSecond": 0.0001,
@@ -894,6 +894,890 @@
         "poseHeadingDegrees": 0,
         "initialViewHeadingDegrees": 360
       },
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    }
+  ],
+  "keyTurn": [
+    {
+      "name": "Right arrow for half a second",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "dt": 0.5,
+      "after": {
+        "yaw": 45.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Left arrow wraps below 0",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 10.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": -1,
+        "y": 0
+      },
+      "dt": 1.0,
+      "after": {
+        "yaw": 280.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Up arrow",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 0,
+        "y": 1
+      },
+      "dt": 0.25,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 22.5,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Up arrow stops at the zenith",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 80.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 0,
+        "y": 1
+      },
+      "dt": 0.5,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 90.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Down arrow stops at the nadir",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 0.0,
+        "pitch": -85.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 0,
+        "y": -1
+      },
+      "dt": 0.2,
+      "after": {
+        "yaw": 0.0,
+        "pitch": -90.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Down and Left together",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": -1,
+        "y": -1
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 351.0,
+        "pitch": -9.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Left and Right cancel",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 30.0,
+        "pitch": 10.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 0,
+        "y": 0
+      },
+      "dt": 0.5,
+      "after": {
+        "yaw": 30.0,
+        "pitch": 10.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "One frame at 60 fps",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "dt": 0.016666666666666666,
+      "after": {
+        "yaw": 1.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    }
+  ],
+  "keyZoom": [
+    {
+      "name": "\"+\" zooms in one step",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "key": "+",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 65.0
+      }
+    },
+    {
+      "name": "\"−\" zooms out one step",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "key": "-",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 85.0
+      }
+    },
+    {
+      "name": "\"+\" stops at the zoom-in limit",
+      "source": "camera.md §9",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 35.0
+      },
+      "key": "+",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 30.0
+      }
+    },
+    {
+      "name": "\"−\" stops at the zoom-out limit",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 105.0
+      },
+      "key": "-",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 110.0
+      }
+    },
+    {
+      "name": "\"+\" keeps yaw and pitch",
+      "source": "camera.md §7",
+      "before": {
+        "yaw": 123.0,
+        "pitch": -20.0,
+        "fov": 60.0
+      },
+      "key": "+",
+      "after": {
+        "yaw": 123.0,
+        "pitch": -20.0,
+        "fov": 50.0
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "name": "Inside the crop, nothing is clamped",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 160,
+      "dy": -90,
+      "after": {
+        "yaw": 352.5,
+        "pitch": -4.669213,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Drag stops at the right edge",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 60.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": -1200,
+      "dy": 0,
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Drag stops at the left edge",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 300.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 1600,
+      "dy": 0,
+      "after": {
+        "yaw": 257.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Drag stops at the top edge",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 30.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 0,
+      "dy": 450,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 36.653937,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Drag stops at the bottom edge",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 0,
+      "dy": -900,
+      "after": {
+        "yaw": 0.0,
+        "pitch": -16.653937,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Looking up narrows the yaw range",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 0,
+      "dy": 900,
+      "after": {
+        "yaw": 45.364035,
+        "pitch": 36.653937,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "A fast drag never jumps the gap",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": -2400,
+      "dy": 0,
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Band: yaw still wraps",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "B",
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "before": {
+        "yaw": 350.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": -320,
+      "dy": 0,
+      "after": {
+        "yaw": 5.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Band: pitch stops at the band top",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "B",
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "drag",
+      "dx": 0,
+      "dy": 900,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 21.653937,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Key turn stops at the right edge",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 60.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "keyTurn",
+      "direction": {
+        "x": 1,
+        "y": 0
+      },
+      "dt": 0.5,
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Key turn stops at the top edge",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 30.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "keyTurn",
+      "direction": {
+        "x": 0,
+        "y": 1
+      },
+      "dt": 1.0,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 36.653937,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Zooming out at the edge moves the view inward",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "wheel",
+      "z": -3,
+      "after": {
+        "yaw": 46.966991,
+        "pitch": 0.0,
+        "fov": 106.066017
+      }
+    },
+    {
+      "name": "Zooming out past a narrow crop centres it",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "N",
+        "lonMin": -45,
+        "lonSpan": 90,
+        "latMax": 30,
+        "latSpan": 60
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "wheel",
+      "z": -3,
+      "after": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 106.066017
+      }
+    },
+    {
+      "name": "\"−\" at the top edge moves the view down",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 36.653877,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "keyZoom",
+      "key": "-",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 32.731779,
+        "fov": 85.0
+      }
+    },
+    {
+      "name": "A tall window centres a short crop vertically",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 0.0,
+        "fov": 110.0
+      },
+      "viewSize": {
+        "width": 900,
+        "height": 1600
+      },
+      "op": "resize",
+      "after": {
+        "yaw": 0.0,
+        "pitch": 10.0,
+        "fov": 110.0
+      }
+    },
+    {
+      "name": "A narrower, taller window lifts the view off the bottom edge",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 800,
+        "height": 900
+      },
+      "op": "resize",
+      "after": {
+        "yaw": 62.160263,
+        "pitch": 0.802167,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "A wider window moves the view off the edge",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 2400,
+        "height": 900
+      },
+      "op": "resize",
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Inertia stops at the right edge",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 60.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "inertiaStep",
+      "inertia": {
+        "velocity": {
+          "yaw": 100,
+          "pitch": 0
+        },
+        "elapsed": 0
+      },
+      "dt": 0.5,
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 0.0,
+          "pitch": 0.0
+        },
+        "elapsed": 0.5,
+        "active": false
+      }
+    },
+    {
+      "name": "Inertia: hitting the top stops pitch only",
+      "source": "camera.md §10",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "before": {
+        "yaw": 0.0,
+        "pitch": 30.0,
+        "fov": 75.0
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "inertiaStep",
+      "inertia": {
+        "velocity": {
+          "yaw": 50,
+          "pitch": 100
+        },
+        "elapsed": 0
+      },
+      "dt": 0.1,
+      "after": {
+        "yaw": 3.649372,
+        "pitch": 36.653937,
+        "fov": 75.0
+      },
+      "inertiaAfter": {
+        "velocity": {
+          "yaw": 25.670856,
+          "pitch": 0.0
+        },
+        "elapsed": 0.1,
+        "active": true
+      }
+    },
+    {
+      "name": "Partial default view faces the crop centre",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "defaultView",
+      "gpano": null,
+      "after": {
+        "yaw": 340.0,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Partial default view with a heading outside the crop",
+      "source": "camera.md §9",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "defaultView",
+      "gpano": {
+        "poseHeadingDegrees": 0,
+        "initialViewHeadingDegrees": 90
+      },
+      "after": {
+        "yaw": 62.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Narrow crop default view with heading",
+      "source": "camera.md §3, §10",
+      "crop": {
+        "id": "N",
+        "lonMin": -45,
+        "lonSpan": 90,
+        "latMax": 30,
+        "latSpan": 60
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "defaultView",
+      "gpano": {
+        "poseHeadingDegrees": 30,
+        "initialViewHeadingDegrees": 120
+      },
+      "after": {
+        "yaw": 7.5,
+        "pitch": 0.0,
+        "fov": 75.0
+      }
+    },
+    {
+      "name": "Band default view is yaw 0",
+      "source": "camera.md §3, §10",
+      "crop": {
+        "id": "B",
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "op": "defaultView",
+      "gpano": null,
       "after": {
         "yaw": 0.0,
         "pitch": 0.0,

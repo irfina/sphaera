@@ -127,17 +127,59 @@ func makePanorama(width: Int) -> CGImage {
     return context.makeImage()!
 }
 
-/// GPano fields to embed as XMP. Only the heading values matter to the default view (camera.md §3);
-/// the rest describe a full, uncropped panorama so phase-02 detection (US-06) can use the same file.
-struct GPano { let poseHeading: Double; let initialViewHeading: Double }
+/// XMP GPano fields to embed, in file order. Only what a fixture lists is written, so a fixture
+/// can leave out ProjectionType or the crop fields on purpose (detection.md §2–§3).
+typealias GPanoFields = [(String, String)]
 
-func write(_ image: CGImage, to name: String, type: UTType, gpano: GPano? = nil) throws {
+/// GPano for a full, uncropped panorama with the given headings (camera.md §3).
+func fullGPano(width: Int, height: Int, poseHeading: Double, initialViewHeading: Double) -> GPanoFields {
+    [
+        ("UsePanoramaViewer", "True"),
+        ("ProjectionType", "equirectangular"),
+        ("FullPanoWidthPixels", "\(width)"),
+        ("FullPanoHeightPixels", "\(height)"),
+        ("CroppedAreaImageWidthPixels", "\(width)"),
+        ("CroppedAreaImageHeightPixels", "\(height)"),
+        ("CroppedAreaLeftPixels", "0"),
+        ("CroppedAreaTopPixels", "0"),
+        ("PoseHeadingDegrees", String(poseHeading)),
+        ("InitialViewHeadingDegrees", String(initialViewHeading)),
+    ]
+}
+
+/// GPano for a partial panorama cut out of a full one (detection.md §3).
+func cropGPano(fullWidth: Int, fullHeight: Int, crop: CGRect) -> GPanoFields {
+    [
+        ("UsePanoramaViewer", "True"),
+        ("ProjectionType", "equirectangular"),
+        ("FullPanoWidthPixels", "\(fullWidth)"),
+        ("FullPanoHeightPixels", "\(fullHeight)"),
+        ("CroppedAreaImageWidthPixels", "\(Int(crop.width))"),
+        ("CroppedAreaImageHeightPixels", "\(Int(crop.height))"),
+        ("CroppedAreaLeftPixels", "\(Int(crop.minX))"),
+        ("CroppedAreaTopPixels", "\(Int(crop.minY))"),
+    ]
+}
+
+/// Synthetic EXIF for the info panel (US-11). The camera is fictional on purpose.
+struct EXIF { let captureDate: String; let model: String }
+let fixtureEXIF = EXIF(captureDate: "2026:11:29 10:30:00", model: "Sphaera Synthetic Camera")
+
+func write(_ image: CGImage, to name: String, type: UTType, gpano: GPanoFields? = nil,
+           exif: EXIF? = nil, orientation: CGImagePropertyOrientation = .up) throws {
     let url = outputDirectory.appendingPathComponent(name)
     guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else {
         throw CocoaError(.fileWriteUnknown)
     }
     var properties: [CFString: Any] = [:]
     if type == .jpeg { properties[kCGImageDestinationLossyCompressionQuality] = 0.9 }
+    if orientation != .up { properties[kCGImagePropertyOrientation] = orientation.rawValue }
+    if let exif {
+        properties[kCGImagePropertyExifDictionary] = [kCGImagePropertyExifDateTimeOriginal: exif.captureDate]
+        properties[kCGImagePropertyTIFFDictionary] = [
+            kCGImagePropertyTIFFMake: "Sphaera", kCGImagePropertyTIFFModel: exif.model,
+        ]
+    }
 
     if let gpano {
         let metadata = CGImageMetadataCreateMutable()
@@ -145,19 +187,7 @@ func write(_ image: CGImage, to name: String, type: UTType, gpano: GPano? = nil)
         guard CGImageMetadataRegisterNamespaceForPrefix(metadata, namespace, "GPano" as CFString, nil) else {
             throw CocoaError(.fileWriteUnknown)
         }
-        let fields: [(String, String)] = [
-            ("UsePanoramaViewer", "True"),
-            ("ProjectionType", "equirectangular"),
-            ("FullPanoWidthPixels", "\(image.width)"),
-            ("FullPanoHeightPixels", "\(image.height)"),
-            ("CroppedAreaImageWidthPixels", "\(image.width)"),
-            ("CroppedAreaImageHeightPixels", "\(image.height)"),
-            ("CroppedAreaLeftPixels", "0"),
-            ("CroppedAreaTopPixels", "0"),
-            ("PoseHeadingDegrees", String(gpano.poseHeading)),
-            ("InitialViewHeadingDegrees", String(gpano.initialViewHeading)),
-        ]
-        for (key, value) in fields {
+        for (key, value) in gpano {
             guard CGImageMetadataSetValueWithPath(metadata, nil, "GPano:\(key)" as CFString, value as CFString) else {
                 throw CocoaError(.fileWriteUnknown)
             }
@@ -170,10 +200,87 @@ func write(_ image: CGImage, to name: String, type: UTType, gpano: GPano? = nil)
     print("wrote \(url.path)")
 }
 
+/// Redraws an image at another size, stretching it (used for non-2:1 and boundary fixtures).
+func resized(_ image: CGImage, width: Int, height: Int) -> CGImage {
+    let context = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    context.interpolationQuality = .high
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    return context.makeImage()!
+}
+
+/// A flat (non-panorama) photo: a distinct colour in each corner and an upright "TOP" label, so a
+/// rotated, mirrored or stretched display is obvious (US-06 "Ordinary photo", detection.md §5).
+let flatCorners = (topLeft: RGB(r: 0.90, g: 0.10, b: 0.10), topRight: RGB(r: 0.10, g: 0.75, b: 0.20),
+                   bottomLeft: RGB(r: 0.15, g: 0.35, b: 0.95), bottomRight: RGB(r: 0.95, g: 0.80, b: 0.10))
+func makeFlatPhoto(width: Int, height: Int) -> CGImage {
+    let w = CGFloat(width), h = CGFloat(height)
+    let context = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    setFill(context, RGB(r: 0.55, g: 0.55, b: 0.58))
+    context.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    // Corner squares, a quarter of the shorter side. CoreGraphics' origin is bottom-left.
+    let side = min(w, h) / 4
+    setFill(context, flatCorners.topLeft); context.fill(CGRect(x: 0, y: h - side, width: side, height: side))
+    setFill(context, flatCorners.topRight); context.fill(CGRect(x: w - side, y: h - side, width: side, height: side))
+    setFill(context, flatCorners.bottomLeft); context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+    setFill(context, flatCorners.bottomRight); context.fill(CGRect(x: w - side, y: 0, width: side, height: side))
+    let font = CTFontCreateWithName("Menlo-Bold" as CFString, side / 2, nil)
+    let attributes: [NSAttributedString.Key: Any] = [
+        NSAttributedString.Key(kCTFontAttributeName as String): font,
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1),
+    ]
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "TOP", attributes: attributes))
+    let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    context.textPosition = CGPoint(x: w / 2 - bounds.midX, y: h - side / 2 - bounds.midY)
+    CTLineDraw(line, context)
+    return context.makeImage()!
+}
+
+/// Stores `image` turned 90° anticlockwise, so EXIF orientation 6 (turn 90° clockwise to display)
+/// shows it upright again at its original size.
+func storedForOrientation6(_ image: CGImage) -> CGImage {
+    let context = CGContext(
+        data: nil, width: image.height, height: image.width, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    // (x, y) → (height − y, x): an anticlockwise quarter turn in CoreGraphics' y-up space.
+    context.translateBy(x: CGFloat(image.height), y: 0)
+    context.rotate(by: .pi / 2)
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return context.makeImage()!
+}
+
 try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
 let small = makePanorama(width: 2048)
 try write(small, to: "grid-2048x1024.png", type: .png)
 try write(makePanorama(width: 8192), to: "grid-8192x4096.png", type: .png)
 // Pose 30°, initial view 120° → default yaw 90° (camera.md §9 "Default view with heading"),
 // so the green "yaw 90°" marker is centred when this file opens.
-try write(small, to: "gpano-heading-2048x1024.jpg", type: .jpeg, gpano: GPano(poseHeading: 30, initialViewHeading: 120))
+try write(small, to: "gpano-heading-2048x1024.jpg", type: .jpeg,
+          gpano: fullGPano(width: 2048, height: 1024, poseHeading: 30, initialViewHeading: 120))
+
+// phase-02 (US-06, US-07, US-11). Crop rectangles use the image's top-left origin, as GPano does.
+// Crop P of detection.md §7: 240° × 100° cut from a 3600 × 1800 panorama, left 400, top 300.
+let partialCrop = CGRect(x: 400, y: 300, width: 2400, height: 1000)
+try write(makePanorama(width: 3600).cropping(to: partialCrop)!, to: "partial-2400x1000.jpg", type: .jpeg,
+          gpano: cropGPano(fullWidth: 3600, fullHeight: 1800, crop: partialCrop), exif: fixtureEXIF)
+// Crop B: the full 360° but only φ ∈ [−45°, 45°], like a phone's panorama mode.
+let bandCrop = CGRect(x: 0, y: 512, width: 4096, height: 1024)
+try write(makePanorama(width: 4096).cropping(to: bandCrop)!, to: "band-4096x1024.jpg", type: .jpeg,
+          gpano: cropGPano(fullWidth: 4096, fullHeight: 2048, crop: bandCrop))
+// Marked equirectangular but 3:1 and without crop fields: a full panorama, stretched (detection.md §2 rule 1).
+try write(resized(small, width: 3000, height: 1000), to: "gpano-equirect-3000x1000.jpg", type: .jpeg,
+          gpano: [("ProjectionType", "equirectangular")])
+// Either side of the 2:1 ± 1% boundary, without XMP (detection.md §2 rule 3).
+try write(resized(small, width: 2020, height: 1000), to: "aspect-2020x1000.png", type: .png)
+try write(resized(small, width: 2021, height: 1000), to: "aspect-2021x1000.png", type: .png)
+// Flat photos: one plain, one stored sideways with EXIF orientation 6 that must display identically.
+let flat = makeFlatPhoto(width: 1600, height: 1200)
+try write(flat, to: "flat-1600x1200.png", type: .png, exif: nil)
+try write(storedForOrientation6(flat), to: "flat-orientation6-1600x1200.jpg", type: .jpeg,
+          exif: fixtureEXIF, orientation: .right)

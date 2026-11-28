@@ -28,7 +28,9 @@ import ViewerCore
             let width: Int
             let height: Int
             let gpano: GPanoFields?
-            let defaultView: ViewValue
+            let defaultView: ViewValue?
+            let shownAs: String
+            let markers: Bool
             var description: String { file }
         }
         let files: [Entry]
@@ -42,7 +44,11 @@ import ViewerCore
         #expect(manifest.files.count >= 3)
     }
 
-    @Test(arguments: manifest?.files ?? [])
+    /// Full grid panoramas. Partial, stretched and flat fixtures (manifest schema 2) are covered by
+    /// phase-02 T5, once the decoder reports crop, orientation and EXIF.
+    static let gridPanoramas = manifest?.files.filter { $0.shownAs == "panorama" && $0.markers } ?? []
+
+    @Test(arguments: gridPanoramas)
     func decodesFixture(_ entry: Manifest.Entry) async throws {
         let decoded = try await ImageIODecoder().decode(Self.panoramas.appending(path: entry.file))
         let info = decoded.photo.info
@@ -54,9 +60,10 @@ import ViewerCore
         #expect(info.gpano?.initialViewHeadingDegrees == entry.gpano?.initialViewHeadingDegrees)
 
         let view = Camera.reset(to: decoded.photo)
-        #expect(abs(view.yaw - entry.defaultView.yaw) <= 1e-4)
-        #expect(abs(view.pitch - entry.defaultView.pitch) <= 1e-4)
-        #expect(abs(view.fov - entry.defaultView.fov) <= 1e-4)
+        let expected = try #require(entry.defaultView)
+        #expect(abs(view.yaw - expected.yaw) <= 1e-4)
+        #expect(abs(view.pitch - expected.pitch) <= 1e-4)
+        #expect(abs(view.fov - expected.fov) <= 1e-4)
 
         let pixels = decoded.image
         #expect(pixels.width == entry.width)

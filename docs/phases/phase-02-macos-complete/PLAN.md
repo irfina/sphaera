@@ -1,0 +1,161 @@
+# PLAN — phase-02-macos-complete
+
+> Implements **US-04, US-06, US-07, US-08, US-09, US-10, US-11, US-12, US-14, US-15** on **macOS**. The Windows side of these stories is phase-04 (ROADMAP.md). US-13 is phase-05.
+> Structure, stack and conventions: ARCHITECTURE.md. Progress: STATE.md. "Done" is decided only in VERIFICATION.md.
+
+## Goal
+
+Finish the v1 stories on macOS: keyboard control, panorama detection with a flat fallback, partial and very large panoramas, folder browsing, full screen, photo info, clear errors, multiple windows and view export. Every new viewing rule is written into `shared/spec/` and `shared/fixtures/` first, so phase-04 can port to Windows against the final spec.
+
+## Scenario coverage
+
+Every scenario of the phase's stories must be claimed by a task before the phase can pass verification.
+
+| Story | Scenario | Task(s) |
+|---|---|---|
+| US-04 | Arrow keys turn the view | T1, T2, T8 |
+| US-04 | Keys zoom the view | T1, T2, T8 |
+| US-06 | Photo with GPano metadata | T1, T3, T5 |
+| US-06 | 2:1 photo without metadata | T1, T3, T5 |
+| US-06 | Ordinary photo | T1, T3, T6, T8 |
+| US-07 | Cropped panorama is placed by its metadata | T1, T3, T5, T6 |
+| US-07 | View is limited to the covered area | T1, T3, T8 |
+| US-08 | Photo larger than the GPU texture limit | T1, T5, T6 |
+| US-08 | Something is visible quickly | T1, T3, T5, T6, T8 |
+| US-09 | Next and previous | T1, T4, T7, T8 |
+| US-09 | Ends of the sequence | T1, T4, T7 |
+| US-10 | Enter and leave full screen | T9 |
+| US-11 | Show information panel | T3, T5, T9 |
+| US-12 | Unsupported or corrupt file | T3, T5, T9 |
+| US-14 | Open a photo in a new window | T10 |
+| US-14 | Open an empty new window | T10 |
+| US-14 | Windows are independent | T10 |
+| US-14 | Drag and drop targets one window | T10 |
+| US-14 | Close one window | T10 |
+| US-15 | Export the view to a JPEG file | T6, T11 |
+| US-15 | The original photo is untouched | T11 |
+| US-15 | Cancel the export | T11 |
+| US-15 | Export cannot be written | T11 |
+| US-15 | Nothing to export | T11 |
+
+## Scope notes
+
+- **"+" and "−" (US-04)** are matched on the character typed, so "+" works with or without Shift on layouts that need it; "=" (unshifted "+" on US layouts), "-" and the keypad keys map to the same intents. Bare keys, like "0" in phase-01, so they must not swallow typing in dialogs (same check as phase-01 T8).
+- **Escape leaves full screen (US-10).** macOS doesn't do this by default; the window handles Escape itself, only while in full screen.
+- **File › Open in an empty window (US-14)** opens in that window. Only a window already showing a photo sends File › Open to a new window. Drop always targets the window it lands on.
+- **Export size (US-15)** = the view's size in points × the window's `backingScaleFactor`. JPEG quality 0.9, sRGB, no metadata copied from the original.
+- **Folder sequence (US-09)** is read when a photo opens and not watched for changes. A file that has gone missing when stepped to fails with the US-12 message and the sequence moves past it next time.
+- **Flat photos** (US-06 "Ordinary photo") are static (D2): drag, zoom, keys and reset do nothing; Show Info, browsing, full screen and export work, and export writes the fitted view.
+
+## Deviations from ARCHITECTURE.md
+
+None yet.
+
+## Decisions needed before starting
+
+- ~~**D1: App Sandbox (blocks T7).**~~ Resolved 2026-11-29: sandbox stays off this phase; revisit with PRODUCT.md open question 4 before phase-05.
+  Was: US-09 reads sibling files of the opened photo. With the sandbox on, that needs the user to grant the folder (or a security-scoped bookmark per folder); with it off, `FileManager` just reads it. Recommendation: **keep the sandbox off in this phase** and settle it with PRODUCT.md open question 4 (distribution) before phase-05. The `FolderReader` port keeps the choice local to `Files/`.
+- ~~**D2: Input on flat photos (blocks T3).**~~ Resolved 2026-11-29: flat photos are static (recommendation accepted).
+  Was: US-06 says a flat photo is "shown flat, fitted to the window" and nothing more. Recommendation: **a flat photo is static**: drag, zoom, keys and reset do nothing; Show Info, browsing, full screen and export work as usual (export writes the fitted view). Pan and zoom on flat photos would need new stories.
+- ~~**D3: Upper size limit and large fixtures (blocks T1's tiling section).**~~ Resolved 2026-11-29: up to 32768 × 16384, larger is rejected; large fixtures generated at test time.
+  Was: C-5 sets a floor of 16384 × 8192, not a ceiling. Recommendation: **support up to 32768 × 16384** (about 2 GB of RGBA8 on the GPU) and reject anything larger with the US-12 message "too large". Fixtures at 16384 × 8192 and 32768 × 16384 are **generated at test time** rather than committed (each is tens of MB even as PNG). "Smooth" in US-08 is checked against PRODUCT.md open question 3's working assumption, 60 fps.
+
+## Tasks
+
+### T1: Shared spec and fixtures (implements US-04, US-06, US-07, US-08, US-09)
+Covers scenarios: supports the core and renderer scenarios of every story in this phase (CLAUDE.md workflow rule 5)
+
+- [x] `shared/spec/detection.md` (new): GPano `ProjectionType` = "equirectangular" → panorama; another ProjectionType → flat; else 2:1 ± 1% (integer test) → panorama; else flat. Crop fields → crop area in degrees, with a validity rule (a bad crop falls back to full). Override, orientation and the US-11 labels.
+- [x] `shared/spec/projection.md` §6 partial panoramas, §8 large images and previews (limits from D3, tiles with a 16 px overlap and mip levels 0–4, preview swap), §9 flat photos (fit, up or down), §10 `BACKGROUND` sRGB (31, 31, 31); partial worked examples in §7
+- [x] `shared/spec/camera.md`: §10 coverage clamp (pitch from the edge midpoints, yaw from the pole-side corners; turns clamp without wrapping so they can't jump the gap); §3 default yaw = the crop centre for partial panoramas; §5 the clamp stops inertia on that axis; §7 keyboard detail (held keys, time-driven, characters not key codes); keyboard rows in §9
+- [x] `shared/spec/folder.md` (new): members, a locale-free natural sort with a total tie-break, wrap, and what happens when a stepped-to photo fails
+- [x] `shared/fixtures/core-cases/`: `camera.json` gains `keyTurn` (8), `keyZoom` (5) and `coverage` (23); new `detection.json` (22) and `folder.json` (11 sort, 5 members, 6 step); `projection.json` gains `partialCases` (10). Existing cases unchanged.
+- [x] `shared/fixtures/panoramas/` (via `tools/make-fixtures.swift`): partial (crop P, with synthetic EXIF), band (crop B), GPano-marked 3:1, `aspect-2020x1000` / `aspect-2021x1000`, a 4:3 flat photo and the same photo stored sideways with EXIF orientation 6. Manifest schema 2 adds `shownAs`, `markers`, `crop`, `orientation`, `exif`. The phase-01 files regenerate byte-identical. Large images are generated at test time (D3; README).
+- [x] `ImageIODecoderTests.decodesFixture` runs only the full grid panoramas (`shownAs == "panorama" && markers`) until T5 covers the rest
+- [x] Spec worked examples recomputed independently before writing the fixtures: a separate script (rotation matrices, brute-force sampling of 16 000 screen-border points per case, fractions, key-based sort) agreed with every case. Every case that should stop at an edge touches it to within 1e-4°.
+
+### T2: Keyboard in ViewerCore (implements US-04)
+Covers scenarios: "Arrow keys turn the view", "Keys zoom the view"
+
+- [ ] `Camera.keyTurn(direction:dt:)` and `Camera.keyZoom(_:)` per camera.md §7; `Viewer.Intent`s for key down / key up / tick, so holding a key is time-driven like inertia
+- [ ] Core tests run the keyboard cases in `camera.json`; the constants check covers `KEY_TURN_RATE` and `KEY_ZOOM_STEP`
+
+### T3: Detection, projections and flat photos in ViewerCore (implements US-06, US-07, US-08, US-11, US-12)
+Covers scenarios: all of US-06; "Cropped panorama is placed by its metadata", "View is limited to the covered area"; core side of "Something is visible quickly", "Show information panel", "Unsupported or corrupt file"
+
+- [ ] `PanoramaDetector` per detection.md; `Projection.partial(CropArea)` with validating initialiser; `FlatPhoto`; `Viewer.showing(Panorama | FlatPhoto)` and a "Show as Panorama" intent
+- [ ] Coverage clamp in `Camera` for partial panoramas
+- [ ] `PhotoInfo` gains byte size, capture date, camera model, and the shown-as kind (panorama, partial panorama, flat)
+- [ ] `Viewer` accepts a preview, then the full image, for the same open without changing the Viewpoint; a late full image from an earlier open is ignored
+- [ ] `PhotoDecodeError` cases carry enough to say *why* (unsupported format, damaged, too large with size, missing, no permission)
+- [ ] Core tests run `detection.json` and the coverage-clamp cases
+
+### T4: Folder sequence in ViewerCore (implements US-09)
+Covers scenarios: "Next and previous", "Ends of the sequence"
+
+- [ ] `FolderSequence` value object (natural sort, wrap) and `FolderReader` port; `Viewer` next / previous intents open in the default view
+- [ ] Core tests run `folder.json`
+
+### T5: ImageIO decoder (implements US-06, US-07, US-08, US-11, US-12)
+Covers scenarios: decoder side of US-06, "Cropped panorama is placed by its metadata", both US-08 scenarios, "Show information panel", "Unsupported or corrupt file"
+
+- [ ] Read GPano `ProjectionType`, `FullPanoWidthPixels`, `FullPanoHeightPixels`, `CroppedAreaImageWidthPixels`, `CroppedAreaImageHeightPixels`, `CroppedAreaLeftPixels`, `CroppedAreaTopPixels`; EXIF capture date and camera model; file size
+- [ ] Preview decode (≤ 4096 px wide, subsampled via `kCGImageSourceThumbnailMaxPixelSize`) first, then full decode, both off the main thread
+- [ ] Replace phase-01's 16384 limit with D3's
+- [ ] Map every failure to a specific `PhotoDecodeError`
+- [ ] Tests against every new manifest fixture, the large generated images, and corrupt, truncated, empty, wrong-extension and unreadable files
+
+### T6: Metal renderer (implements US-06, US-07, US-08, US-15)
+Covers scenarios: render side of "Ordinary photo", "Cropped panorama is placed by its metadata", both US-08 scenarios; the pixels of "Export the view to a JPEG file"
+
+- [ ] Partial mapping and background colour in `Panorama.metal`, checked against the new `projection.json` cases on the GPU
+- [ ] Flat mode: the photo fitted to the view, letterboxed in the background colour
+- [ ] Tiling: textures split by the device's max texture size; the shader picks the tile; no seams at tile edges
+- [ ] Preview → full texture swap without a visible jump
+- [ ] `PanoramaRenderer` gains an export path: render the current view offscreen at a given pixel size and return the image (reuses the phase-01 offscreen test path)
+- [ ] Texture allocation failure is reported through the port instead of drawing black (phase-01 STATE note)
+- [ ] Golden renders: partial panorama, flat photo, tiled image across a tile edge (recorded, reviewed by eye, committed)
+
+### T7: Folder reader adapter (implements US-09)
+Covers scenarios: "Next and previous", "Ends of the sequence"
+
+- [ ] `Files/FileManagerFolderReader` implements `FolderReader` per D1, off the main thread
+- [ ] Tests with a temporary folder of generated files: ordering, unsupported and hidden files skipped, single-photo folder
+
+### T8: Keyboard, browsing and flat-photo input (implements US-04, US-06, US-07, US-09)
+Covers scenarios: "Arrow keys turn the view", "Keys zoom the view", "Ordinary photo" (override), "View is limited to the covered area", "Next and previous"
+
+- [ ] Arrow keys held → key intents with a display link running only while a key is down; "+" / "−" per Scope notes
+- [ ] "]" / Page Down → next, "[" / Page Up → previous, also as menu items (Go › Next Photo / Previous Photo)
+- [ ] View › Show as Panorama, enabled only for a flat photo
+- [ ] Input on flat photos per D2
+- [ ] UI tests: arrow-key turn and pitch limit, "+" / "−", next / previous and wrap across a generated folder, Show as Panorama; dragging a partial panorama stops at the edge
+
+### T9: Full screen, info panel and errors (implements US-10, US-11, US-12)
+Covers scenarios: "Enter and leave full screen", "Show information panel", "Unsupported or corrupt file"
+
+- [ ] View › Enter Full Screen (⌃⌘F, the system item) and Escape to leave; the Viewpoint is untouched across the transition, even as the view resizes
+- [ ] View › Show Info: a panel (inspector or HUD) with file name, pixel size, file size, capture date and camera model when present, and the shown-as kind; updates when browsing
+- [ ] Error alert names the file and gives the reason per `PhotoDecodeError`; the previous photo stays shown. Replaces phase-01's plain alert.
+- [ ] UI tests for each; manual check for full screen (XCUITest can't reliably assert "no app chrome")
+
+### T10: Multiple windows (implements US-14)
+Covers scenarios: all of US-14
+
+- [ ] File › Open from a window showing a photo opens a new window (`openWindow(value:)` with the URL); from an empty window, in place (Scope notes)
+- [ ] File › New Window (⌘N) opens in the empty state
+- [ ] Each window owns its `ViewerModel`, renderer and folder sequence; full screen is per window
+- [ ] UI tests: open in a new window keeps the first window's title and view; New Window is empty; drag in one window leaves the other unchanged; closing one leaves the other. Manual check for drop onto one of two windows.
+
+### T11: Export the view (implements US-15)
+Covers scenarios: all of US-15
+
+- [ ] File › Export View… (⇧⌘E), disabled with no photo open; `NSSavePanel` suggesting `<name>-view.jpg`
+- [ ] Render via T6's export path at the size in Scope notes; write with `CGImageDestination` off the main thread; never to the photo's own URL
+- [ ] Write failure → alert naming the file and the reason
+- [ ] Tests: exported file's pixel size and content against an offscreen render of the same view; the original's bytes and modification date unchanged; Viewpoint unchanged; cancel writes nothing; read-only folder → error; menu item disabled when empty
+
+### T12: Phase verification
+- [ ] Create VERIFICATION.md: for each scenario in the coverage table, the evidence (test name or manual check), the result and the date
+- [ ] Manual checks for the owner (keyboard feel, large-photo smoothness and preview swap, full screen, drop onto one of two windows, export by eye)
+- [ ] Mirror results into the ROADMAP.md matrix. Stories stay "In progress" until phase-04 also passes.

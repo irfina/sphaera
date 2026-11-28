@@ -4,9 +4,11 @@ Test data that both apps run against, so the macOS and Windows cores and rendere
 
 | Path | What | Used by |
 |---|---|---|
-| `core-cases/camera.json` | Camera cases: drag, wheel, pinch, inertia step, release velocity, default view. Also the constants table from camera.md §2, so each core can assert its own copy matches. | Core tests (macOS T4, Windows phase-03) |
-| `core-cases/projection.json` | Pixel → (λ, φ) → (u, v) cases from projection.md §7 | Renderer checks (macOS T6, Windows phase-03) |
-| `panoramas/` | Generated 2:1 equirectangular panoramas, listed with their expected facts in `panoramas/manifest.json` | Decoder tests (T5), golden renders (T6), manual checks |
+| `core-cases/camera.json` | Camera cases: drag, wheel, pinch, inertia step, release velocity, default view, keyboard (`keyTurn`, `keyZoom`) and the partial-panorama coverage clamp (`coverage`). Also the constants table from camera.md §2, so each core can assert its own copy matches. | Core tests (macOS T4, Windows phase-03) |
+| `core-cases/projection.json` | Pixel → (λ, φ) → (u, v) cases from projection.md §7; `partialCases` add a crop area (§6) | Renderer checks (macOS phase-01 T6 and phase-02 T6, Windows phase-03/04) |
+| `core-cases/detection.json` | Size + GPano fields → panorama (full or partial, with its crop in degrees) or flat (detection.md) | Core tests (macOS phase-02 T3, Windows phase-04) |
+| `core-cases/folder.json` | Natural sort, folder membership and next/previous stepping (folder.md) | Core tests (macOS phase-02 T4, Windows phase-04) |
+| `panoramas/` | Generated photos: full and partial panoramas, a stretched GPano panorama, the 2:1 ± 1% boundary, and flat photos (one with EXIF orientation 6). Listed with their expected facts in `panoramas/manifest.json`. | Decoder tests (T5), golden renders (T6), manual checks |
 | `golden/` | Reference renders at fixed views, listed in `golden/manifest.json` with the per-pixel tolerance. Recorded by the macOS renderer (T6) and reviewed by eye. | Renderer tests (macOS T6, Windows phase-03) |
 | `tools/make-fixtures.swift` | Generator for `panoramas/` | — |
 
@@ -22,6 +24,12 @@ Test data that both apps run against, so the macOS and Windows cores and rendere
 - `inertiaStep`: `inertiaAfter.active` is false once inertia has stopped, and its velocity is then zero.
 - `release`: `samples` are pointer deltas with timestamps in seconds, `view` is the view during the drag, and `velocity` is the expected start velocity in °/s, or `null` for no inertia.
 - `defaultView`: `gpano` holds only the heading fields; `null` means the photo has no GPano metadata. A missing field means the file doesn't contain it.
+- `keyTurn`: `direction` is (x, y) with x = Right − Left and y = Up − Down held (camera.md §7). `keyZoom`: `key` is `"+"` or `"-"`.
+- `coverage`: each case names its `op` (`drag`, `keyTurn`, `wheel`, `keyZoom`, `resize`, `inertiaStep`, `defaultView`) and carries the crop area in degrees with an `id` (P, B, N; camera.md §10). `viewSize` is the size during the operation; for `resize` it is the new size. `before` is null for `defaultView`.
+
+## Large images (US-08)
+
+Photos of 16384 × 8192 and 32768 × 16384 are **not committed**: each is tens of MB. Tests generate them at run time with the same drawing code (phase-02 decision D3).
 
 ## The panoramas
 

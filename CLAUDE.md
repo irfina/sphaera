@@ -7,7 +7,7 @@ Two native apps, Swift on macOS and C# on Windows, that share specs and test fix
 - Requirements ........... docs/USER-STORIES.md   (acceptance criteria = Gherkin scenarios; every scenario applies to BOTH apps)
 - Stack & conventions .... docs/ARCHITECTURE.md   (conventions are binding)
 - Phase order & coverage . docs/ROADMAP.md
-- Current work ........... none active; phase-02-macos-complete is next (not yet created). Finished phases are in docs/phases/archive/
+- Current work ........... docs/phases/phase-02-macos-complete/ (STATE.md first). Finished phases are in docs/phases/archive/
 
 ## Workflow
 1. Resume from the active phase's STATE.md; update it before stopping.
@@ -46,3 +46,4 @@ Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 
 - 2026-11-25  Initialized from SDD template; top-level docs drafted.
 - 2026-11-25  Adopted Conventional Commits at owner's request; earlier commits reworded to match.
 - 2026-11-28  phase-01 verified on macOS and moved to docs/phases/archive/.
+- 2026-11-29  phase-02-macos-complete created.

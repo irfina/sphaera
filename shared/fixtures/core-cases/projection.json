@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "spec": "shared/spec/projection.md",
-  "description": "Pixel ray to longitude/latitude and texture UV (projection.md §7). Compare u modulo 1. A null longitude is undefined (looking straight up at the exact centre) and is not checked.",
+  "description": "Pixel ray to longitude/latitude and texture UV (projection.md §7). Compare u modulo 1. A null longitude is undefined (looking straight up at the exact centre) and is not checked. partialCases: projection.md §6 for a crop area in degrees; inside says whether the pixel is covered, and u, v are in the cropped photo (null outside).",
   "tolerance": {
     "degrees": 0.0001,
     "uv": 1e-06
@@ -186,6 +186,298 @@
       "latitude": 45.0,
       "u": 0.75,
       "v": 0.25
+    }
+  ],
+  "partialCases": [
+    {
+      "name": "partial: centre of the crop",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 340,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": -20.0,
+      "latitude": 0.0,
+      "inside": true,
+      "u": 0.5,
+      "v": 0.6
+    },
+    {
+      "name": "partial: view centre",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 0,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 0.0,
+      "latitude": 0.0,
+      "inside": true,
+      "u": 0.583333,
+      "v": 0.6
+    },
+    {
+      "name": "partial: just inside the top-left corner",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 221,
+        "pitch": 59,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": -139.0,
+      "latitude": 59.0,
+      "inside": true,
+      "u": 0.004167,
+      "v": 0.01
+    },
+    {
+      "name": "partial: just inside the right edge",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 99,
+        "pitch": 0,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 99.0,
+      "latitude": 0.0,
+      "inside": true,
+      "u": 0.995833,
+      "v": 0.6
+    },
+    {
+      "name": "partial: past the right edge",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 100,
+        "pitch": 0,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 0.2,
+        "y": 0
+      },
+      "longitude": 111.309932,
+      "latitude": 0.0,
+      "inside": false,
+      "u": null,
+      "v": null
+    },
+    {
+      "name": "partial: in the uncovered gap",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 160,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 160.0,
+      "latitude": 0.0,
+      "inside": false,
+      "u": null,
+      "v": null
+    },
+    {
+      "name": "partial: above the crop",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 0,
+        "pitch": 50,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 0,
+        "y": 1
+      },
+      "longitude": 0.0,
+      "latitude": 76.565051,
+      "inside": false,
+      "u": null,
+      "v": null
+    },
+    {
+      "name": "partial: off-axis pixel inside",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "P",
+        "lonMin": -140,
+        "lonSpan": 240,
+        "latMax": 60,
+        "latSpan": 100
+      },
+      "view": {
+        "yaw": 10,
+        "pitch": 20,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": -0.5,
+        "y": 0.5
+      },
+      "longitude": -20.342637,
+      "latitude": 30.238289,
+      "inside": true,
+      "u": 0.498572,
+      "v": 0.297617
+    },
+    {
+      "name": "band: wraps across the seam",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "B",
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "view": {
+        "yaw": 180,
+        "pitch": 0,
+        "fov": 75
+      },
+      "viewSize": {
+        "width": 1600,
+        "height": 900
+      },
+      "ndc": {
+        "x": 0,
+        "y": 0
+      },
+      "longitude": 180.0,
+      "latitude": 0.0,
+      "inside": true,
+      "u": 0.0,
+      "v": 0.5
+    },
+    {
+      "name": "band: below the band",
+      "source": "projection.md §7",
+      "crop": {
+        "id": "B",
+        "lonMin": -180,
+        "lonSpan": 360,
+        "latMax": 45,
+        "latSpan": 90
+      },
+      "view": {
+        "yaw": 0,
+        "pitch": -30,
+        "fov": 90
+      },
+      "viewSize": {
+        "width": 2000,
+        "height": 1000
+      },
+      "ndc": {
+        "x": 0,
+        "y": -1
+      },
+      "longitude": 0.0,
+      "latitude": -56.565051,
+      "inside": false,
+      "u": null,
+      "v": null
     }
   ]
 }
