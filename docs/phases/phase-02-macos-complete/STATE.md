@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T4 done. T5–T12 not started.
-**Resume at:** T5 (ImageIO decoder). T7 (folder reader adapter) is also unblocked.
+**Status:** T1–T5 done. T6–T12 not started.
+**Resume at:** T6 (Metal renderer). T7 (folder reader adapter) is also unblocked.
 
 ## Blockers
 
@@ -30,7 +30,14 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 
 - `ViewerModel` shows a **flat** photo as a full panorama at the default view (`renderer.show(Panorama(… .full))`, `draw(Viewpoint.default(for: nil))`) because the renderer has no flat mode yet. T6 replaces it with the flat draw; T8 wires View › Show as Panorama (`Viewer.Intent.showAsPanorama`).
 - The renderer draws partial panoramas as full until T6's partial mapping. The core already clamps their view (camera.md §10).
-- `ImageIODecoder` maps errors coarsely: missing file → `.missing`, unreadable → `.noPermission`, everything else that used to be `unreadable` → `.damaged`. T5 does the full mapping, reads the new GPano/EXIF fields and file size, and calls `Viewer.showPreview`.
+- The decoder now accepts up to 32768 × 16384, but the renderer still uploads one texture (limit 16384), so anything wider than 16384 fails the upload and draws nothing until T6's tiles. T6 should also full-decode the generated 32768 × 16384 image (T5 tests only preview it, to keep the suite's memory down).
+- `ViewerModel` doesn't call `Viewer.setFolder` yet; T7 adds the reader, T8 the Next/Previous commands.
+
+## Decoder notes (T5)
+
+- ImageIO decodes truncated and corrupt files without error, filling the rest grey. `FileIntegrity` (Imaging/) rejects them as `.damaged` from each format's own markers: PNG chunk CRCs and IEND (system zlib's `crc32`; zlib ships in the macOS SDK, so no dependency), JPEG SOI/EOI. A JPEG with corrupt entropy data but intact markers still opens with grey areas, because JPEG has no checksum. HEIC is left to ImageIO.
+- ImageIO reports **no properties** for a file over about 2^29 pixels, which is MAX_PIXELS. `DeclaredSize` reads the PNG IHDR or JPEG SOF so the reason is "too large", not "damaged". A HEIC over the limit still says "damaged" (no ispe parser); acceptable for v1, revisit if it comes up.
+- Text that ImageIO can't identify (`not an image` named .jpg) is `.unsupportedFormat`; an empty file is `.damaged`; a folder is `.unsupportedFormat`.
 
 ## Carried over from phase-01
 
@@ -50,3 +57,4 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  T2 done: `ArrowKey`, `KeyDirection`, `KeyZoom(character:)` ("+", "=", "-", "−"), `Camera.keyTurn` / `keyZoom`; `Viewer` intents `arrowKeyDown` / `arrowKeyUp` / `keyZoom`, held keys turn on `tick` and count in `isAnimating`; an arrow key cancels inertia, a zoom key doesn't. Held keys are tracked even with no photo, and kept across opens. The coverage clamp for key turns waits for T3. Core 40/40 (13 keyboard fixture cases); app suite passes (hosted + 5 UI tests).
 - 2026-11-29  T3 done: `PanoramaDetector`, `CropArea` (degrees; PLAN deviation), `Projection.partial`, `FlatPhoto`, `ShownAs`; `Viewer.State.showing(Content)` with `.panorama` / `.flat`, `showAsPanorama`, `resized(ViewSize)`, `showPreview` then `finishLoading` (keeps the view; a full-decode failure after a preview keeps the preview and reports the error). Coverage clamp in `Coverage` + optional `coverage:` on every Camera op; inertia stops an axis the clamp touches. `GPano` gains `ProjectionType` and the six crop fields (as Double, so non-integers reach detection); `PhotoInfo` gains byte size, capture date (`DateComponents`, no invented time zone) and camera model. `PhotoDecodeError`: `unsupportedFormat`, `damaged`, `tooLarge`, `missing`, `noPermission` (replaces `unreadable`). `Camera.reset(to:)` became `Camera.defaultView(for:viewSize:)`. App adapted minimally (see Interim). Core 55/55 (all 22 detection and 23 coverage cases); app suite passes (hosted + 5 UI tests).
 - 2026-11-29  T4 done: `FolderSequence` (members per folder.md §1, NFC natural sort with ASCII-only case folding and a scalar tie-break, wrapping `stepped`), `FolderEntry`, `FolderReader` port. `Viewer`: `setFolder(_:for:)` (the listing may arrive before or after the photo; one for an older open is ignored), `step(.next / .previous) -> LoadRequest?` (nil with one member). A File › Open adopts its folder only once its photo shows, so a failed open keeps the previous photo's sequence; a step moves the position before decoding, so a failed member is passed next time. Core 67/67 (all 22 folder cases); app builds.
+- 2026-11-29  T5 done: decoder reads GPano ProjectionType and crop fields, EXIF DateTimeOriginal (+ OffsetTimeOriginal when present) and TIFF Model, file size; decodes upright via ImageIO's thumbnail transform (orientation fixture matches the upright one); D3 limits checked from the header; `decodePreview` (≤ 4096 wide, nil for smaller photos) added to the `PhotoDecoder` port; `ViewerModel` shows the preview, then the full image without moving the view. Full error mapping, see Decoder notes. Tests: all 10 manifest fixtures, generated 16384 × 8192 (full + preview) and 32768 × 16384 (preview), header-declared oversize PNG/JPEG, truncated PNG/JPEG, corrupt PNG, empty, wrong extension, unreadable, folder, missing. Core 67/67; app suite passes (hosted + 5 UI tests).

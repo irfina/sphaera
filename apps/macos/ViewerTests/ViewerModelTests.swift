@@ -27,6 +27,18 @@ import ViewerCore
         #expect(renderer.viewpoint == model.viewer.view)
     }
 
+    /// US-08 "Something is visible quickly": a wide photo goes preview → full, and ends on
+    /// the full-size texture in the view it opened with.
+    @Test func aWidePhotoEndsOnTheFullImage() async throws {
+        let model = ViewerModel()
+        await model.open(Self.panoramas.appending(path: "grid-8192x4096.png"))
+        #expect(!model.viewer.isAwaitingFullImage)
+        #expect(model.viewer.photo?.info.pixelWidth == 8192)
+        #expect(model.viewer.view == (try Viewpoint(yaw: 0, pitch: 0, fov: 75)))
+        let renderer = try #require(model.renderer)
+        #expect(renderer.textureWidth == 8192)
+    }
+
     /// US-01 "Open by drag and drop": a new photo replaces the current one, in its own default view.
     @Test func openReplacesTheCurrentPhoto() async throws {
         let model = ViewerModel()

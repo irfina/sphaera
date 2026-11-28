@@ -115,6 +115,9 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
         requestRedraw()
     }
 
+    /// The uploaded texture's width, for tests; nil with none.
+    var textureWidth: Int? { texture?.width }
+
     func draw(_ viewpoint: Viewpoint) {
         guard viewpoint != self.viewpoint else { return }
         self.viewpoint = viewpoint

@@ -40,11 +40,24 @@ final class ViewerModel {
     /// File › Open and drag and drop both end here (US-01). The new photo replaces the current
     /// one in its default view; a failure keeps the current one (core invariant, US-12).
     func open(_ url: URL) async {
-        let request = viewer.open(url)
+        await load(viewer.open(url))
+    }
+
+    /// Decodes `request`: a preview first for a wide photo (US-08 "Something is visible quickly"),
+    /// then the full image, which the core shows without moving the view.
+    private func load(_ request: Viewer.LoadRequest) async {
         latestRequest = request
+        // A failed preview is not reported: the full decode fails the same way and says why.
+        if let preview = try? await decoder.decodePreview(request.url), request == latestRequest,
+           viewer.showPreview(request, photo: preview.photo) {
+            upload(preview.image)
+            syncRenderer()
+        }
+        guard request == latestRequest else { return }
+
         let result: Result<DecodedPhoto<PixelBuffer>, PhotoDecodeError>
         do {
-            result = .success(try await decoder.decode(url))
+            result = .success(try await decoder.decode(request.url))
         } catch {
             result = .failure(error)
         }
@@ -54,17 +67,22 @@ final class ViewerModel {
         viewer.finishLoading(request, with: result.map(\.photo))
         switch result {
         case .success(let decoded):
-            // The decoded pixels go out of scope after this, so only the texture remains.
-            // Until T6 draws flat photos, a flat one is drawn as a full panorama (interim).
-            switch viewer.content {
-            case let .panorama(panorama)?: renderer?.show(panorama, image: decoded.image)
-            case let .flat(flat)?: renderer?.show(Panorama(photo: flat.photo, projection: .full), image: decoded.image)
-            case nil: break
-            }
+            upload(decoded.image)
         case .failure(let error):
-            openFailure = OpenFailure(fileName: url.lastPathComponent, error: error)
+            openFailure = OpenFailure(fileName: request.url.lastPathComponent, error: error)
         }
         syncRenderer()
+    }
+
+    /// Sends the shown photo's pixels to the renderer. The decoded pixels go out of scope after
+    /// this, so only the texture remains.
+    private func upload(_ image: PixelBuffer) {
+        // Until T6 draws flat photos, a flat one is drawn as a full panorama (interim).
+        switch viewer.content {
+        case let .panorama(panorama)?: renderer?.show(panorama, image: image)
+        case let .flat(flat)?: renderer?.show(Panorama(photo: flat.photo, projection: .full), image: image)
+        case nil: break
+        }
     }
 
     /// Input from the window (T8). The core decides the new view; the renderer follows.
@@ -96,7 +114,7 @@ extension PhotoDecodeError {
         case .unsupportedFormat:
             "Sphaera opens JPEG, PNG and HEIC photos."
         case let .tooLarge(width, height):
-            "This photo is \(width) × \(height) pixels. Sphaera opens photos up to \(ImageIODecoder.maxDimension) pixels on each side."
+            "This photo is \(width) × \(height) pixels. Sphaera opens photos up to \(ImageIODecoder.maxSide) pixels on a side and \(ImageIODecoder.maxSide) × \(ImageIODecoder.maxSide / 2) pixels in all."
         }
     }
 }

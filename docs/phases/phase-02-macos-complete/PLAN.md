@@ -99,11 +99,11 @@ Covers scenarios: "Next and previous", "Ends of the sequence"
 ### T5: ImageIO decoder (implements US-06, US-07, US-08, US-11, US-12)
 Covers scenarios: decoder side of US-06, "Cropped panorama is placed by its metadata", both US-08 scenarios, "Show information panel", "Unsupported or corrupt file"
 
-- [ ] Read GPano `ProjectionType`, `FullPanoWidthPixels`, `FullPanoHeightPixels`, `CroppedAreaImageWidthPixels`, `CroppedAreaImageHeightPixels`, `CroppedAreaLeftPixels`, `CroppedAreaTopPixels`; EXIF capture date and camera model; file size
-- [ ] Preview decode (≤ 4096 px wide, subsampled via `kCGImageSourceThumbnailMaxPixelSize`) first, then full decode, both off the main thread
-- [ ] Replace phase-01's 16384 limit with D3's
-- [ ] Map every failure to a specific `PhotoDecodeError`
-- [ ] Tests against every new manifest fixture, the large generated images, and corrupt, truncated, empty, wrong-extension and unreadable files
+- [x] Read GPano `ProjectionType`, `FullPanoWidthPixels`, `FullPanoHeightPixels`, `CroppedAreaImageWidthPixels`, `CroppedAreaImageHeightPixels`, `CroppedAreaLeftPixels`, `CroppedAreaTopPixels`; EXIF capture date and camera model; file size
+- [x] Preview decode (≤ 4096 px wide, subsampled via `kCGImageSourceThumbnailMaxPixelSize`) first, then full decode, both off the main thread
+- [x] Replace phase-01's 16384 limit with D3's
+- [x] Map every failure to a specific `PhotoDecodeError`
+- [x] Tests against every new manifest fixture, the large generated images, and corrupt, truncated, empty, wrong-extension and unreadable files
 
 ### T6: Metal renderer (implements US-06, US-07, US-08, US-15)
 Covers scenarios: render side of "Ordinary photo", "Cropped panorama is placed by its metadata", both US-08 scenarios; the pixels of "Export the view to a JPEG file"

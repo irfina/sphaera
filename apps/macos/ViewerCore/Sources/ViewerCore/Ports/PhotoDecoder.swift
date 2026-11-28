@@ -28,5 +28,9 @@ public struct DecodedPhoto<Image: Sendable>: Sendable {
 /// Port: decodes a photo file. Implementations run off the main thread (ARCHITECTURE.md §4).
 public protocol PhotoDecoder: Sendable {
     associatedtype Image: Sendable
+    /// The full decode, upright, at the photo's displayed size.
     func decode(_ url: URL) async throws(PhotoDecodeError) -> DecodedPhoto<Image>
+    /// A quick downscaled decode with the same `Photo` (projection.md §8), or nil when the
+    /// photo is small enough that the full decode is just as quick.
+    func decodePreview(_ url: URL) async throws(PhotoDecodeError) -> DecodedPhoto<Image>?
 }
