@@ -10,9 +10,7 @@ final class LookAroundUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app = XCUIApplication()
-        app.launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        app = UITestSupport.launch()
         let window = UITestSupport.open(UITestSupport.grid, in: app)
         panorama = UITestSupport.panorama(in: window)
         XCTAssertTrue(panorama.waitForExistence(timeout: 5))

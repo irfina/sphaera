@@ -11,10 +11,8 @@ final class OpenPhotoUITests: XCTestCase {
 
     /// US-01 "Empty state".
     func testEmptyStateShowsAPromptToOpenOrDrop() {
-        let app = XCUIApplication()
-        app.launch()
+        let app = UITestSupport.launch()
         let window = app.windows.firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10))
 
         XCTAssertTrue(window.staticTexts["Open a 360° photo"].exists)
         XCTAssertTrue(window.staticTexts["Choose File › Open, or drop a photo here."].exists)
@@ -26,9 +24,7 @@ final class OpenPhotoUITests: XCTestCase {
     /// title is the file name. The typed path contains "0", which also proves the bare "0"
     /// Reset View shortcut doesn't swallow typing in the open panel.
     func testFileOpenShowsThePhotoInTheDefaultView() throws {
-        let app = XCUIApplication()
-        app.launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+        let app = UITestSupport.launch()
 
         let window = UITestSupport.open(UITestSupport.grid, in: app)
         XCTAssertTrue(window.staticTexts["Open a 360° photo"].waitForNonExistence(timeout: 10))

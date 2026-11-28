@@ -14,6 +14,30 @@ enum UITestSupport {
 
     static let grid = panoramas.appending(path: "grid-2048x1024.png")
 
+    /// Launches the app and waits for its first window. Every UI test starts here.
+    ///
+    /// Saved window state is ignored, so windows left minimized or closed by a manual session
+    /// can't change what a test sees. On 2026-11-29 the app launched under test with no
+    /// visible window on three runs in a row, cause unknown (phase-02 STATE.md). If that
+    /// happens again, the failure carries a screenshot and the app's state.
+    @discardableResult
+    static func launch(file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        app.launch()
+        if !app.windows.firstMatch.waitForExistence(timeout: 10) {
+            XCTContext.runActivity(named: "No window after launch") { activity in
+                let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                screenshot.name = "Screen with no Sphaera window"
+                screenshot.lifetime = .keepAlways
+                activity.add(screenshot)
+            }
+            XCTFail("No window after launch: app state \(app.state.rawValue) (4 = running in foreground), "
+                    + "\(app.windows.count) windows", file: file, line: line)
+        }
+        return app
+    }
+
     /// Opens `url` with File › Open… and the real open panel. Returns the photo's window.
     @discardableResult
     static func open(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {

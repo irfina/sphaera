@@ -7,7 +7,7 @@
 
 ## Blockers
 
-- **UI tests can't run (2026-11-29, around 00:15).** The app launches under XCUITest but never shows a window, so all 5 UI tests fail at their first `waitForExistence`. It happens on a clean checkout of HEAD too, so T1 didn't cause it. It looks like the phase-01 flake ("menu bar but no window"), now on every run. Suspected cause: the screen was locked or asleep. Next step: rerun with the screen unlocked; if it still fails, investigate (saved window state, automation mode). Hosted tests pass.
+None.
 
 ## Waiting on owner
 
@@ -32,10 +32,12 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - EXIF orientation is ignored (now specified in detection.md §5; T5 applies it). Only the first image in a file is read; still out of scope.
 - Window size and position are not restored. Not required by any story.
 - App Sandbox off (D1: stays off this phase); signing ad hoc (phase-05).
-- Watch for the phase-01 UI-test flake where the app showed its menu bar but no window.
+- UI-test flake: the app launched under test with no visible window, so every UI test failed at its first `waitForExistence`. Seen once in phase-01, and on three runs in a row on 2026-11-29 around 00:15 (clean HEAD too). The owner saw the window appear only after clicking the Dock icon. Not reproduced: quitting with the window minimized, or with it closed, then running the tests both passed. The unified log kept nothing from that period. Hardened: UI tests now ignore saved window state and, if it happens again, attach a screenshot and the app's state to the failure. Read that attachment before changing anything.
 
 ## Log
 
 - 2026-11-29  Phase created; PLAN.md written (T1–T12, 24 scenarios across 10 stories). D1–D3 open.
 - 2026-11-29  D1–D3 resolved: owner accepted all three recommendations.
-- 2026-11-29  T1 done: detection.md and folder.md (new); projection.md §6, §8–§10; camera.md §3, §5, §7, §10. Fixtures: 36 camera cases, 22 detection, 22 folder, 10 partial projection, 7 new photos (manifest schema 2). Independent recheck passed. Core 26/26; hosted app tests pass; UI tests blocked (Blockers).
+- 2026-11-29  T1 done: detection.md and folder.md (new); projection.md §6, §8–§10; camera.md §3, §5, §7, §10. Fixtures: 36 camera cases, 22 detection, 22 folder, 10 partial projection, 7 new photos (manifest schema 2). Independent recheck passed. Core 26/26; hosted app tests pass; UI tests blocked (flake, see Carried over).
+- 2026-11-29  UI-test blocker cleared without a code change: full app suite passed (hosted + 5 UI tests). Recorded as an environmental flake.
+- 2026-11-29  Owner: the window only appeared after a Dock click. Two reproduction attempts (minimized, closed) passed. Added UITestSupport.launch() (ignore saved state, diagnostics). App suite passes: hosted + 5 UI tests.
