@@ -3,7 +3,7 @@
 > Live progress and resume point. Update before stopping work.
 
 **Status:** All tasks T1–T9 done. VERIFICATION.md: phase result Pass on macOS (2026-11-28).
-**Resume at:** Phase complete. Next: commit the T9 docs, then start phase-02 (moving this phase to archive/ is the owner's call).
+**Resume at:** Phase complete and archived (2026-11-28). Next work is phase-02-macos-complete.
 
 ## Blockers
 
@@ -51,3 +51,4 @@ None. The `shared/spec/camera.md` §2 tuning constants were confirmed by manual 
 - 2026-11-26  T8 done: InteractivePanoramaView (drag, double-click, scroll, pinch, inertia display link), InputMapping, View › Reset View ("0"). UI tests: use macOS `click(forDuration:thenDragTo:)`, not the touch-style `press(…)`, which sent the mouse to the window's resize edge. XCUITest scrolls in trackpad points. App tests 38/38 twice, core 26/26. Manual feel checks listed for T9.
 - 2026-11-26  T9 started: VERIFICATION.md drafted. Core 26/26, app 38/38 (66 cases). 6 of 10 scenarios pass on automated evidence; 4 wait on manual checks M1–M6.
 - 2026-11-28  T9 done: owner ran manual checks M1–M6, all Pass. All 10 scenarios pass on macOS; ROADMAP.md US-01/02/03/05 set to In progress (phase-03 pending).
+- 2026-11-28  Archived to docs/phases/archive/ at the owner's request.
