@@ -49,29 +49,34 @@ public enum Camera {
         return (yaw, pitch)
     }
 
-    /// camera.md §4.
-    public static func drag(_ view: Viewpoint, dx: Double, dy: Double, viewSize: ViewSize) -> Viewpoint {
+    /// camera.md §4, then §10 when `coverage` is given.
+    public static func drag(
+        _ view: Viewpoint, dx: Double, dy: Double, viewSize: ViewSize, coverage: Coverage? = nil
+    ) -> Viewpoint {
         guard dx.isFinite, dy.isFinite else { return view }
         let delta = dragDelta(view, dx: dx, dy: dy, viewSize: viewSize)
-        return Viewpoint(clamping: view.yaw + delta.yaw, pitch: view.pitch + delta.pitch, fov: view.fov)
+        let turned = Viewpoint(clamping: view.yaw + delta.yaw, pitch: view.pitch + delta.pitch, fov: view.fov)
+        guard let coverage else { return turned }
+        return coverage.constrainTurn(from: view, to: turned, deltaYaw: delta.yaw).view
     }
 
     /// camera.md §6, wheel and scroll. `notches` is positive for zooming in.
-    public static func zoom(_ view: Viewpoint, notches z: Double) -> Viewpoint {
+    public static func zoom(_ view: Viewpoint, notches z: Double, coverage: Coverage? = nil) -> Viewpoint {
         guard z.isFinite else { return view }
         let fov = view.fov * pow(2, -z / CameraConstants.wheelNotchesPerHalving)
-        return Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: fov)
+        return constrain(Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: fov), coverage)
     }
 
     /// camera.md §6, pinch. `scale` > 1 means the fingers moved apart, which zooms in.
-    public static func zoom(_ view: Viewpoint, pinchScale s: Double) -> Viewpoint {
+    public static func zoom(_ view: Viewpoint, pinchScale s: Double, coverage: Coverage? = nil) -> Viewpoint {
         guard s.isFinite, s > 0 else { return view }
-        return Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: view.fov / s)
+        return constrain(Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: view.fov / s), coverage)
     }
 
     /// camera.md §5 "Step": exact integration, so results don't depend on frame rate.
+    /// With `coverage`, a §10 clamp on an axis stops that axis.
     public static func inertiaStep(
-        _ view: Viewpoint, _ inertia: Inertia, dt: Double
+        _ view: Viewpoint, _ inertia: Inertia, dt: Double, coverage: Coverage? = nil
     ) -> (view: Viewpoint, inertia: Inertia) {
         guard inertia.isActive, dt.isFinite, dt > 0 else { return (view, inertia) }
         let tau = CameraConstants.inertiaTau
@@ -80,10 +85,17 @@ public enum Camera {
         let v = inertia.velocity
 
         let rawPitch = view.pitch + v.pitch * travel
-        let next = Viewpoint(clamping: view.yaw + v.yaw * travel, pitch: rawPitch, fov: view.fov)
-        let hitPitchLimit = next.pitch != rawPitch
+        var next = Viewpoint(clamping: view.yaw + v.yaw * travel, pitch: rawPitch, fov: view.fov)
+        var hitPitchLimit = next.pitch != rawPitch
+        var hitYawLimit = false
+        if let coverage {
+            let clamped = coverage.constrainTurn(from: view, to: next, deltaYaw: v.yaw * travel)
+            next = clamped.view
+            hitPitchLimit = hitPitchLimit || clamped.pitchClamped
+            hitYawLimit = clamped.yawClamped
+        }
 
-        let velocity = AngularVelocity(yaw: v.yaw * k, pitch: hitPitchLimit ? 0 : v.pitch * k)
+        let velocity = AngularVelocity(yaw: hitYawLimit ? 0 : v.yaw * k, pitch: hitPitchLimit ? 0 : v.pitch * k)
         let elapsed = inertia.elapsed + dt
         let stopped = velocity.speed < CameraConstants.inertiaStopSpeed
             || elapsed >= CameraConstants.inertiaMaxDuration
@@ -91,24 +103,41 @@ public enum Camera {
     }
 
     /// camera.md §7: one time step while arrow keys are held. Yaw wraps; pitch is clamped.
-    public static func keyTurn(_ view: Viewpoint, direction: KeyDirection, dt: Double) -> Viewpoint {
+    public static func keyTurn(
+        _ view: Viewpoint, direction: KeyDirection, dt: Double, coverage: Coverage? = nil
+    ) -> Viewpoint {
         guard !direction.isNone, dt.isFinite, dt > 0 else { return view }
         let step = CameraConstants.keyTurnRate * dt
-        return Viewpoint(
-            clamping: view.yaw + Double(direction.x) * step,
-            pitch: view.pitch + Double(direction.y) * step,
-            fov: view.fov
-        )
+        let deltaYaw = Double(direction.x) * step
+        let turned = Viewpoint(
+            clamping: view.yaw + deltaYaw, pitch: view.pitch + Double(direction.y) * step, fov: view.fov)
+        guard let coverage else { return turned }
+        return coverage.constrainTurn(from: view, to: turned, deltaYaw: deltaYaw).view
     }
 
     /// camera.md §7: one "+" or "−" key step; fov is clamped.
-    public static func keyZoom(_ view: Viewpoint, _ zoom: KeyZoom) -> Viewpoint {
+    public static func keyZoom(_ view: Viewpoint, _ zoom: KeyZoom, coverage: Coverage? = nil) -> Viewpoint {
         let step = zoom == .zoomIn ? -CameraConstants.keyZoomStep : CameraConstants.keyZoomStep
-        return Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: view.fov + step)
+        return constrain(Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: view.fov + step), coverage)
     }
 
-    /// camera.md §8: the default view for the photo. Callers also cancel inertia.
-    public static func reset(to photo: Photo) -> Viewpoint {
-        Viewpoint.default(for: photo.info.gpano)
+    /// camera.md §10 after a view-size change, or for any view that must be brought inside.
+    public static func constrain(_ view: Viewpoint, _ coverage: Coverage?) -> Viewpoint {
+        coverage?.constrain(view) ?? view
+    }
+
+    /// camera.md §3: the default view for a panorama, used on open and on reset (§8).
+    /// A partial panorama faces its crop centre unless GPano gives a heading, and is then
+    /// constrained by §10 when the view size is known. Callers also cancel inertia.
+    public static func defaultView(for panorama: Panorama, viewSize: ViewSize?) -> Viewpoint {
+        let gpano = panorama.photo.info.gpano
+        guard let crop = panorama.projection.crop else { return Viewpoint.default(for: gpano) }
+        let view: Viewpoint
+        if gpano?.initialViewHeadingDegrees != nil {
+            view = Viewpoint.default(for: gpano)
+        } else {
+            view = Viewpoint(clamping: crop.lonMin + crop.lonSpan / 2, pitch: 0, fov: CameraConstants.fovDefault)
+        }
+        return constrain(view, viewSize.map { Coverage(crop: crop, viewSize: $0) })
     }
 }

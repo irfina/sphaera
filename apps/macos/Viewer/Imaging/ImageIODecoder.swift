@@ -23,11 +23,12 @@ struct ImageIODecoder: PhotoDecoder {
     }
 
     static func decodeSynchronously(_ url: URL) throws(PhotoDecodeError) -> DecodedPhoto<PixelBuffer> {
+        try checkAccess(url)
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
               let typeIdentifier = CGImageSourceGetType(source) as String?,
               CGImageSourceGetCount(source) > 0
-        else { throw .unreadable }
+        else { throw .damaged }
 
         guard let type = UTType(typeIdentifier),
               supportedTypes.contains(where: { type.conforms(to: $0) })
@@ -37,10 +38,10 @@ struct ImageIODecoder: PhotoDecoder {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int
-        else { throw .unreadable }
+        else { throw .damaged }
         try checkSize(width: width, height: height)
 
-        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw .unreadable }
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw .damaged }
         try checkSize(width: image.width, height: image.height)
         let pixels = try render(image)
 
@@ -50,13 +51,20 @@ struct ImageIODecoder: PhotoDecoder {
             info = try PhotoInfo(
                 fileName: url.lastPathComponent, pixelWidth: pixels.width, pixelHeight: pixels.height, gpano: gpano)
         } catch {
-            throw .unreadable
+            throw .damaged
         }
         return DecodedPhoto(photo: Photo(url: url, info: info), image: pixels)
     }
 
+    /// US-12's "missing" and "no permission", told apart before ImageIO sees the file.
+    private static func checkAccess(_ url: URL) throws(PhotoDecodeError) {
+        let files = FileManager.default
+        guard files.fileExists(atPath: url.path) else { throw .missing }
+        guard files.isReadableFile(atPath: url.path) else { throw .noPermission }
+    }
+
     private static func checkSize(width: Int, height: Int) throws(PhotoDecodeError) {
-        guard width > 0, height > 0 else { throw .unreadable }
+        guard width > 0, height > 0 else { throw .damaged }
         guard width <= maxDimension, height <= maxDimension else {
             throw .tooLarge(width: width, height: height)
         }
@@ -67,7 +75,7 @@ struct ImageIODecoder: PhotoDecoder {
     private static func render(_ image: CGImage) throws(PhotoDecodeError) -> PixelBuffer {
         let width = image.width, height = image.height
         let bytesPerRow = width * PixelBuffer.bytesPerPixel
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw .unreadable }
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw .damaged }
         var bytes = Data(count: bytesPerRow * height)
         let drawn = bytes.withUnsafeMutableBytes { raw -> Bool in
             guard let context = CGContext(
@@ -79,7 +87,7 @@ struct ImageIODecoder: PhotoDecoder {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard drawn else { throw .unreadable }
+        guard drawn else { throw .damaged }
         return PixelBuffer(width: width, height: height, bytesPerRow: bytesPerRow, bytes: bytes)
     }
 

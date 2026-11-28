@@ -1,11 +1,17 @@
 import Foundation
 
-/// Why a photo could not be opened. US-12 (phase-02) turns these into user-facing messages.
+/// Why a photo could not be opened (US-12). Each case is one reason the message gives.
 public enum PhotoDecodeError: Error, Equatable, Hashable, Sendable {
-    case unreadable
+    /// Not a format the app opens (JPEG, PNG, HEIC), whatever its extension says.
     case unsupportedFormat
-    /// Larger than a single texture allows; tiling is US-08 (phase-02).
+    /// A supported format, but the data is truncated or corrupt.
+    case damaged
+    /// Larger than projection.md §8 allows; sizes as displayed.
     case tooLarge(width: Int, height: Int)
+    /// The file no longer exists, for example a folder neighbour removed since (US-09).
+    case missing
+    /// The file exists but can't be read with the user's permissions.
+    case noPermission
 }
 
 /// A decoded photo: its metadata, plus pixels in whatever form the platform renderer uploads.

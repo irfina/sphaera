@@ -18,6 +18,7 @@ import Testing
         #expect(!fixture.defaultView.isEmpty)
         #expect(!fixture.keyTurn.isEmpty)
         #expect(!fixture.keyZoom.isEmpty)
+        #expect(!fixture.coverage.isEmpty)
     }
 
     @Test func constantsMatchTheSpecTable() throws {
@@ -99,7 +100,8 @@ import Testing
             url: URL(fileURLWithPath: "/fixture.jpg"),
             info: try PhotoInfo(fileName: "fixture.jpg", pixelWidth: 2048, pixelHeight: 1024, gpano: gpano)
         )
-        expectViewpoint(Camera.reset(to: photo), c.after)
+        let panorama = Panorama(photo: photo, projection: .full)
+        expectViewpoint(Camera.defaultView(for: panorama, viewSize: ViewSize(width: 1600, height: 900)), c.after)
     }
 
     @Test(arguments: fixture?.keyTurn ?? [])
@@ -112,6 +114,56 @@ import Testing
     func keyZoom(_ c: CameraFixture.KeyZoomCase) throws {
         let zoom = try #require(KeyZoom(character: c.key), "unmapped key \(c.key)")
         expectViewpoint(Camera.keyZoom(try c.before.make(), zoom), c.after)
+    }
+
+    /// camera.md §10: every operation on a partial panorama, through the Camera API.
+    @Test(arguments: fixture?.coverage ?? [])
+    func coverage(_ c: CameraFixture.CoverageCase) throws {
+        let crop = try CropArea(lonMin: c.crop.lonMin, lonSpan: c.crop.lonSpan, latMax: c.crop.latMax, latSpan: c.crop.latSpan)
+        let size = c.viewSize.viewSize
+        let coverage = Coverage(crop: crop, viewSize: size)
+        let before = try c.before?.make()
+        let result: Viewpoint
+        switch c.op {
+        case "drag":
+            let dx = try #require(c.dx), dy = try #require(c.dy)
+            result = Camera.drag(try #require(before), dx: dx, dy: dy, viewSize: size, coverage: coverage)
+        case "wheel":
+            let z = try #require(c.z)
+            result = Camera.zoom(try #require(before), notches: z, coverage: coverage)
+        case "keyZoom":
+            let zoom = try #require(c.key.flatMap(KeyZoom.init(character:)))
+            result = Camera.keyZoom(try #require(before), zoom, coverage: coverage)
+        case "keyTurn":
+            let d = try #require(c.direction)
+            let dt = try #require(c.dt)
+            result = Camera.keyTurn(try #require(before), direction: KeyDirection(x: d.x, y: d.y),
+                                    dt: dt, coverage: coverage)
+        case "resize":
+            result = Camera.constrain(try #require(before), coverage)
+        case "inertiaStep":
+            let i = try #require(c.inertia)
+            let start = Inertia(velocity: AngularVelocity(yaw: i.velocity.yaw, pitch: i.velocity.pitch), elapsed: i.elapsed)
+            let dt = try #require(c.dt)
+            let step = Camera.inertiaStep(try #require(before), start, dt: dt, coverage: coverage)
+            result = step.view
+            let expected = try #require(c.inertiaAfter)
+            #expect(abs(step.inertia.velocity.yaw - expected.velocity.yaw) <= Self.velTol)
+            #expect(abs(step.inertia.velocity.pitch - expected.velocity.pitch) <= Self.velTol)
+            #expect(abs(step.inertia.elapsed - expected.elapsed) <= (Self.fixture?.tolerance.seconds ?? 1e-9))
+            if let active = expected.active { #expect(step.inertia.isActive == active) }
+        case "defaultView":
+            let gpano = c.gpano.map {
+                GPano(poseHeadingDegrees: $0.poseHeadingDegrees, initialViewHeadingDegrees: $0.initialViewHeadingDegrees)
+            }
+            let photo = Photo(url: URL(fileURLWithPath: "/partial.jpg"),
+                              info: try PhotoInfo(fileName: "partial.jpg", pixelWidth: 2400, pixelHeight: 1000, gpano: gpano))
+            result = Camera.defaultView(for: Panorama(photo: photo, projection: .partial(crop)), viewSize: size)
+        default:
+            Issue.record("unknown op \(c.op)")
+            return
+        }
+        expectViewpoint(result, c.after)
     }
 
     private func expectViewpoint(

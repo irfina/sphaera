@@ -49,7 +49,7 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 
 ## Deviations from ARCHITECTURE.md
 
-None yet.
+- **`CropArea` holds degrees, not GPano pixels (T3).** ARCHITECTURE.md §3 says it holds the full and cropped pixel sizes and offsets. The core stores the derived area (lonMin, lonSpan, latMax, latSpan) instead, built by `CropArea(gpano:)` from the pixels per detection.md §3, because camera.md §10, projection.md §6 and the `coverage` fixtures are all written in degrees and a crop given in degrees has no pixel form. The invariant (crop inside the full panorama, sizes > 0) is enforced on the pixels by `CropArea(gpano:)` and on the degrees by the validating initialiser.
 
 ## Decisions needed before starting
 
@@ -83,12 +83,12 @@ Covers scenarios: "Arrow keys turn the view", "Keys zoom the view"
 ### T3: Detection, projections and flat photos in ViewerCore (implements US-06, US-07, US-08, US-11, US-12)
 Covers scenarios: all of US-06; "Cropped panorama is placed by its metadata", "View is limited to the covered area"; core side of "Something is visible quickly", "Show information panel", "Unsupported or corrupt file"
 
-- [ ] `PanoramaDetector` per detection.md; `Projection.partial(CropArea)` with validating initialiser; `FlatPhoto`; `Viewer.showing(Panorama | FlatPhoto)` and a "Show as Panorama" intent
-- [ ] Coverage clamp in `Camera` for partial panoramas
-- [ ] `PhotoInfo` gains byte size, capture date, camera model, and the shown-as kind (panorama, partial panorama, flat)
-- [ ] `Viewer` accepts a preview, then the full image, for the same open without changing the Viewpoint; a late full image from an earlier open is ignored
-- [ ] `PhotoDecodeError` cases carry enough to say *why* (unsupported format, damaged, too large with size, missing, no permission)
-- [ ] Core tests run `detection.json` and the coverage-clamp cases
+- [x] `PanoramaDetector` per detection.md; `Projection.partial(CropArea)` with validating initialiser; `FlatPhoto`; `Viewer.showing(Panorama | FlatPhoto)` and a "Show as Panorama" intent
+- [x] Coverage clamp in `Camera` for partial panoramas
+- [x] `PhotoInfo` gains byte size, capture date, camera model, and the shown-as kind (panorama, partial panorama, flat)
+- [x] `Viewer` accepts a preview, then the full image, for the same open without changing the Viewpoint; a late full image from an earlier open is ignored
+- [x] `PhotoDecodeError` cases carry enough to say *why* (unsupported format, damaged, too large with size, missing, no permission)
+- [x] Core tests run `detection.json` and the coverage-clamp cases
 
 ### T4: Folder sequence in ViewerCore (implements US-09)
 Covers scenarios: "Next and previous", "Ends of the sequence"

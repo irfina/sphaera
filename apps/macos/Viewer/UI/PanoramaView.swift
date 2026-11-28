@@ -12,6 +12,9 @@ struct PanoramaView: NSViewRepresentable {
         let view = InteractivePanoramaView(frame: .zero)
         view.model = model
         renderer.attach(to: view)
+        if let size = ViewSize(width: Double(view.bounds.width), height: Double(view.bounds.height)) {
+            model.apply(.resized(size))
+        }
         view.setAccessibilityElement(true)
         view.setAccessibilityRole(.image)
         view.setAccessibilityIdentifier("panorama")
@@ -34,6 +37,13 @@ final class InteractivePanoramaView: MTKView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// A partial panorama is constrained to the view size (camera.md §10), so the core hears of every change.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if let size = ViewSize(width: Double(newSize.width), height: Double(newSize.height)) {
+            model?.apply(.resized(size))
+        }
+    }
 
     // MARK: Drag and double-click
 

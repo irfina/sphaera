@@ -59,7 +59,7 @@ import ViewerCore
         #expect(info.gpano?.poseHeadingDegrees == entry.gpano?.poseHeadingDegrees)
         #expect(info.gpano?.initialViewHeadingDegrees == entry.gpano?.initialViewHeadingDegrees)
 
-        let view = Camera.reset(to: decoded.photo)
+        let view = Camera.defaultView(for: Panorama(photo: decoded.photo, projection: .full), viewSize: nil)
         let expected = try #require(entry.defaultView)
         #expect(abs(view.yaw - expected.yaw) <= 1e-4)
         #expect(abs(view.pitch - expected.pitch) <= 1e-4)
@@ -77,7 +77,7 @@ import ViewerCore
     @Test func headingFixtureOpensFacingYaw90() async throws {
         let decoded = try await ImageIODecoder().decode(Self.panoramas.appending(path: "gpano-heading-2048x1024.jpg"))
         #expect(decoded.photo.info.gpano == GPano(poseHeadingDegrees: 30, initialViewHeadingDegrees: 120))
-        #expect(Camera.reset(to: decoded.photo) == (try Viewpoint(yaw: 90, pitch: 0, fov: 75)))
+        #expect(Camera.defaultView(for: Panorama(photo: decoded.photo, projection: .full), viewSize: nil) == (try Viewpoint(yaw: 90, pitch: 0, fov: 75)))
     }
 
     @Test func decodesHEIC() async throws {
@@ -116,7 +116,7 @@ import ViewerCore
 
     @Test func rejectsAMissingFile() async {
         let url = FileManager.default.temporaryDirectory.appending(path: "sphaera-missing-\(UUID()).jpg")
-        await #expect(throws: PhotoDecodeError.unreadable) {
+        await #expect(throws: PhotoDecodeError.missing) {
             try await ImageIODecoder().decode(url)
         }
     }
@@ -125,7 +125,7 @@ import ViewerCore
         let url = FileManager.default.temporaryDirectory.appending(path: "sphaera-garbage-\(UUID()).jpg")
         try Data("not an image".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        await #expect(throws: PhotoDecodeError.unreadable) {
+        await #expect(throws: PhotoDecodeError.damaged) {
             try await ImageIODecoder().decode(url)
         }
     }

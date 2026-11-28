@@ -50,7 +50,7 @@ import ViewerCore
         #expect(model.viewer.panorama == shown)
         #expect(model.title == "grid-2048x1024.png")
         #expect(model.openFailure?.fileName == url.lastPathComponent)
-        #expect(model.openFailure?.error == .unreadable)
+        #expect(model.openFailure?.error == .missing)
     }
 
     @Test func aFailedFirstOpenStaysEmpty() async throws {

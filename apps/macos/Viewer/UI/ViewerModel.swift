@@ -30,7 +30,7 @@ final class ViewerModel {
         renderer = try? MetalPanoramaRenderer()
     }
 
-    var title: String { viewer.panorama?.photo.info.fileName ?? "Sphaera" }
+    var title: String { viewer.photo?.info.fileName ?? "Sphaera" }
     var isEmpty: Bool { viewer.state == .empty }
     var isLoading: Bool {
         if case .loading = viewer.state { return true }
@@ -54,9 +54,12 @@ final class ViewerModel {
         viewer.finishLoading(request, with: result.map(\.photo))
         switch result {
         case .success(let decoded):
-            if let panorama = viewer.panorama {
-                // The decoded pixels go out of scope after this, so only the texture remains.
-                renderer?.show(panorama, image: decoded.image)
+            // The decoded pixels go out of scope after this, so only the texture remains.
+            // Until T6 draws flat photos, a flat one is drawn as a full panorama (interim).
+            switch viewer.content {
+            case let .panorama(panorama)?: renderer?.show(panorama, image: decoded.image)
+            case let .flat(flat)?: renderer?.show(Panorama(photo: flat.photo, projection: .full), image: decoded.image)
+            case nil: break
             }
         case .failure(let error):
             openFailure = OpenFailure(fileName: url.lastPathComponent, error: error)
@@ -71,7 +74,12 @@ final class ViewerModel {
     }
 
     private func syncRenderer() {
-        if let view = viewer.view { renderer?.draw(view) }
+        if let view = viewer.view {
+            renderer?.draw(view)
+        } else if case .flat = viewer.content {
+            // Interim until T6's flat mode: a fixed view of the stand-in full panorama.
+            renderer?.draw(Viewpoint.default(for: nil))
+        }
     }
 }
 
@@ -79,8 +87,12 @@ extension PhotoDecodeError {
     /// Plain wording for phase-01. US-12 (phase-02) owns the full error experience.
     var message: String {
         switch self {
-        case .unreadable:
-            "The file can't be read. It may be damaged or no longer available."
+        case .damaged:
+            "The file is damaged or incomplete."
+        case .missing:
+            "The file is no longer there. It may have been moved or deleted."
+        case .noPermission:
+            "You don't have permission to read this file."
         case .unsupportedFormat:
             "Sphaera opens JPEG, PNG and HEIC photos."
         case let .tooLarge(width, height):

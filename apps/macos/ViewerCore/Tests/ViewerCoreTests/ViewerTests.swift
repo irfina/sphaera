@@ -39,16 +39,16 @@ import Testing
         #expect(viewer.state == .loading(urlA))
         let gpano = GPano(poseHeadingDegrees: 30, initialViewHeadingDegrees: 120)
         viewer.finishLoading(request, with: .success(try photo(urlA, gpano: gpano)))
-        #expect(viewer.state == .showing(Panorama(photo: try photo(urlA, gpano: gpano), projection: .full)))
+        #expect(viewer.state == .showing(.panorama(Panorama(photo: try photo(urlA, gpano: gpano), projection: .full))))
         #expect(viewer.view == (try Viewpoint(yaw: 90, pitch: 0, fov: 75)))
     }
 
     @Test func failedLoadFromEmptyStaysEmpty() {
         var viewer = Viewer()
         let request = viewer.open(urlA)
-        viewer.finishLoading(request, with: .failure(.unreadable))
+        viewer.finishLoading(request, with: .failure(.damaged))
         #expect(viewer.state == .empty)
-        #expect(viewer.lastLoadError == .unreadable)
+        #expect(viewer.lastLoadError == .damaged)
     }
 
     @Test func failedLoadKeepsThePreviousPanoramaAndView() throws {
@@ -57,7 +57,7 @@ import Testing
         let before = viewer.view
         let request = viewer.open(urlB)
         viewer.finishLoading(request, with: .failure(.tooLarge(width: 32768, height: 16384)))
-        #expect(viewer.state == .showing(Panorama(photo: try photo(urlA), projection: .full)))
+        #expect(viewer.state == .showing(.panorama(Panorama(photo: try photo(urlA), projection: .full))))
         #expect(viewer.view == before)
     }
 

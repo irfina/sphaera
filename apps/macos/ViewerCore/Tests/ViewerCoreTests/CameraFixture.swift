@@ -120,6 +120,28 @@ struct CameraFixture: Decodable, Sendable {
         var description: String { name }
     }
 
+    struct Crop: Decodable, Sendable {
+        let id: String?
+        let lonMin, lonSpan, latMax, latSpan: Double
+    }
+
+    /// camera.md §10: one operation on a partial panorama. Fields depend on `op`.
+    struct CoverageCase: Decodable, Sendable, CustomStringConvertible {
+        let name: String
+        let crop: Crop
+        let before: ViewValue?
+        let viewSize: Size
+        let op: String
+        let dx, dy, z, dt: Double?
+        let key: String?
+        let direction: Direction?
+        let inertia: InertiaValue?
+        let inertiaAfter: InertiaValue?
+        let gpano: GPanoValue?
+        let after: ViewValue
+        var description: String { name }
+    }
+
     let tolerance: Tolerance
     let constants: Constants
     let drag: [DragCase]
@@ -130,6 +152,7 @@ struct CameraFixture: Decodable, Sendable {
     let defaultView: [DefaultViewCase]
     let keyTurn: [KeyTurnCase]
     let keyZoom: [KeyZoomCase]
+    let coverage: [CoverageCase]
 
     static let url = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // ViewerCoreTests
