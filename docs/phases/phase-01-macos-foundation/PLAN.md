@@ -134,8 +134,8 @@ Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 - [x] Reset: View › Reset View menu item, the "0" key (the menu item's shortcut), and double-click → `Camera.reset`. The open-panel UI test types a path containing "0", so it also checks the bare shortcut doesn't swallow typing there.
 - [x] The UI layer contains no viewing constants; all of them come from ViewerCore (`InputMapping` uses `CameraConstants.preciseScrollPointsPerNotch`)
 - [x] Tests: `InputMappingTests` (6) and `LookAroundUITests` (3: drag direction and "0" reset, double-click and menu reset, scroll zoom)
-- [ ] Manual check list for VERIFICATION.md: drag feel, inertia stop time, pinch on a trackpad, mouse-wheel zoom step, trackpad scroll-zoom speed (`PRECISE_SCROLL_POINTS_PER_NOTCH` is still a first guess), drop from Finder (T7). Owner runs these in T9.
+- [x] Manual check list for VERIFICATION.md (M1–M6, 2026-11-26): drag feel, inertia stop time, pinch on a trackpad, mouse-wheel zoom step, trackpad scroll-zoom speed (`PRECISE_SCROLL_POINTS_PER_NOTCH` is still a first guess), drop from Finder (T7). Owner runs these in T9.
 
 ### T9: Phase verification
-- [ ] Create VERIFICATION.md: for each scenario in the coverage table, record the evidence (test name or manual check), the result, and the date
-- [ ] Mirror results into the ROADMAP.md matrix. US-01, 02, 03 and 05 stay "In progress" until phase-03 also passes.
+- [x] Create VERIFICATION.md: for each scenario in the coverage table, record the evidence (test name or manual check), the result, and the date
+- [x] Mirror results into the ROADMAP.md matrix. US-01, 02, 03 and 05 stay "In progress" until phase-03 also passes.

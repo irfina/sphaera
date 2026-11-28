@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** In progress. T1–T8 done, except T8's manual feel checks, which move to T9.
-**Resume at:** T9 (VERIFICATION.md). The owner runs the manual checks listed in T8.
+**Status:** All tasks T1–T9 done. VERIFICATION.md: phase result Pass on macOS (2026-11-28).
+**Resume at:** Phase complete. Next: commit the T9 docs, then start phase-02 (moving this phase to archive/ is the owner's call).
 
 ## Blockers
 
@@ -11,9 +11,7 @@ None.
 
 ## Waiting on owner
 
-- Try dropping a photo from Finder onto the window (XCUITest can't drive a Finder drop).
-
-- Review `shared/spec/camera.md` §2: the spec-owned tuning constants (inertia, zoom step, scroll scaling) are first guesses until the T8 manual checks.
+None. The `shared/spec/camera.md` §2 tuning constants were confirmed by manual checks M1–M5 (2026-11-28).
 
 ## Environment (checked 2026-11-25)
 
@@ -51,3 +49,5 @@ None.
 - 2026-11-26  T7 built: ViewerWindow (empty state, ⌘O, drop, title, plain open-failure alert), ViewerModel, PanoramaView; new ViewerUITests target (deviation recorded). Hosted tests pass (incl. 6 ViewerModelTests); UI tests blocked on automation-mode approval.
 - 2026-11-26  Automation mode approved. First UI run failed: the app showed its menu bar but no window (cause not found). The next three runs passed; full app suite 29/29 twice. Watch for it recurring.
 - 2026-11-26  T8 done: InteractivePanoramaView (drag, double-click, scroll, pinch, inertia display link), InputMapping, View › Reset View ("0"). UI tests: use macOS `click(forDuration:thenDragTo:)`, not the touch-style `press(…)`, which sent the mouse to the window's resize edge. XCUITest scrolls in trackpad points. App tests 38/38 twice, core 26/26. Manual feel checks listed for T9.
+- 2026-11-26  T9 started: VERIFICATION.md drafted. Core 26/26, app 38/38 (66 cases). 6 of 10 scenarios pass on automated evidence; 4 wait on manual checks M1–M6.
+- 2026-11-28  T9 done: owner ran manual checks M1–M6, all Pass. All 10 scenarios pass on macOS; ROADMAP.md US-01/02/03/05 set to In progress (phase-03 pending).

@@ -24,11 +24,11 @@ Status is **derived**, mirrored from each phase's VERIFICATION.md. VERIFICATION.
 
 | Story | Phases | Status (derived) |
 |---|---|---|
-| US-01 Open a photo | phase-01, phase-03 | Pending |
-| US-02 Look around by dragging | phase-01, phase-03 | Pending |
-| US-03 Zoom | phase-01, phase-03 | Pending |
+| US-01 Open a photo | phase-01, phase-03 | In progress |
+| US-02 Look around by dragging | phase-01, phase-03 | In progress |
+| US-03 Zoom | phase-01, phase-03 | In progress |
 | US-04 Keyboard navigation | phase-02, phase-04 | Pending |
-| US-05 Reset the view | phase-01, phase-03 | Pending |
+| US-05 Reset the view | phase-01, phase-03 | In progress |
 | US-06 Detect panoramas | phase-02, phase-04 | Pending |
 | US-07 Partial panoramas | phase-02, phase-04 | Pending |
 | US-08 Very large photos | phase-02, phase-04 | Pending |
