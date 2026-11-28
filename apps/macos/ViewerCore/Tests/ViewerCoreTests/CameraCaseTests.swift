@@ -16,6 +16,8 @@ import Testing
         #expect(!fixture.inertiaStep.isEmpty)
         #expect(!fixture.release.isEmpty)
         #expect(!fixture.defaultView.isEmpty)
+        #expect(!fixture.keyTurn.isEmpty)
+        #expect(!fixture.keyZoom.isEmpty)
     }
 
     @Test func constantsMatchTheSpecTable() throws {
@@ -98,6 +100,18 @@ import Testing
             info: try PhotoInfo(fileName: "fixture.jpg", pixelWidth: 2048, pixelHeight: 1024, gpano: gpano)
         )
         expectViewpoint(Camera.reset(to: photo), c.after)
+    }
+
+    @Test(arguments: fixture?.keyTurn ?? [])
+    func keyTurn(_ c: CameraFixture.KeyTurnCase) throws {
+        let direction = KeyDirection(x: c.direction.x, y: c.direction.y)
+        expectViewpoint(Camera.keyTurn(try c.before.make(), direction: direction, dt: c.dt), c.after)
+    }
+
+    @Test(arguments: fixture?.keyZoom ?? [])
+    func keyZoom(_ c: CameraFixture.KeyZoomCase) throws {
+        let zoom = try #require(KeyZoom(character: c.key), "unmapped key \(c.key)")
+        expectViewpoint(Camera.keyZoom(try c.before.make(), zoom), c.after)
     }
 
     private func expectViewpoint(

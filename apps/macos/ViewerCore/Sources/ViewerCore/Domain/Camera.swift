@@ -90,6 +90,23 @@ public enum Camera {
         return (next, Inertia(velocity: stopped ? .zero : velocity, elapsed: elapsed))
     }
 
+    /// camera.md §7: one time step while arrow keys are held. Yaw wraps; pitch is clamped.
+    public static func keyTurn(_ view: Viewpoint, direction: KeyDirection, dt: Double) -> Viewpoint {
+        guard !direction.isNone, dt.isFinite, dt > 0 else { return view }
+        let step = CameraConstants.keyTurnRate * dt
+        return Viewpoint(
+            clamping: view.yaw + Double(direction.x) * step,
+            pitch: view.pitch + Double(direction.y) * step,
+            fov: view.fov
+        )
+    }
+
+    /// camera.md §7: one "+" or "−" key step; fov is clamped.
+    public static func keyZoom(_ view: Viewpoint, _ zoom: KeyZoom) -> Viewpoint {
+        let step = zoom == .zoomIn ? -CameraConstants.keyZoomStep : CameraConstants.keyZoomStep
+        return Viewpoint(clamping: view.yaw, pitch: view.pitch, fov: view.fov + step)
+    }
+
     /// camera.md §8: the default view for the photo. Callers also cancel inertia.
     public static func reset(to photo: Photo) -> Viewpoint {
         Viewpoint.default(for: photo.info.gpano)

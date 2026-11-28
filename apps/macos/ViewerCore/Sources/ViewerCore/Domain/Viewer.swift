@@ -25,7 +25,13 @@ public struct Viewer: Equatable, Sendable {
         case wheel(notches: Double)
         case pinch(scale: Double)
         case reset
-        /// One animation frame of `dt` seconds; advances inertia.
+        /// An arrow key went down (camera.md §7). OS key repeats are ignored; turning happens on `tick`.
+        case arrowKeyDown(ArrowKey)
+        case arrowKeyUp(ArrowKey)
+        /// One "+" or "−" key-down event, including OS key repeats (camera.md §7).
+        case keyZoom(KeyZoom)
+        /// One animation frame of `dt` seconds; advances inertia and held arrow keys.
+        /// The first `dt` after a key-down is measured from the key-down event.
         case tick(dt: Double)
     }
 
@@ -36,6 +42,8 @@ public struct Viewer: Equatable, Sendable {
     public private(set) var view: Viewpoint?
     public private(set) var inertia: Inertia = .none
     private var drag: DragTracker?
+    /// Arrow keys held now. Kept across opens, since the keys are still physically down.
+    public private(set) var heldArrowKeys: Set<ArrowKey> = []
     /// The error from the most recent failed load, cleared by the next `open(_:)`.
     public private(set) var lastLoadError: PhotoDecodeError?
 
@@ -48,7 +56,10 @@ public struct Viewer: Equatable, Sendable {
     }
 
     /// True while the view changes without input, so the renderer must keep drawing.
-    public var isAnimating: Bool { inertia.isActive }
+    public var isAnimating: Bool { inertia.isActive || isKeyTurning }
+
+    /// True while arrow keys turn the view, so the adapter keeps sending `tick`.
+    public var isKeyTurning: Bool { !KeyDirection(held: heldArrowKeys).isNone }
 
     /// Starts loading a photo. The previous panorama, if any, stays visible and usable.
     public mutating func open(_ url: URL) -> LoadRequest {
@@ -78,6 +89,12 @@ public struct Viewer: Equatable, Sendable {
     }
 
     public mutating func apply(_ intent: Intent) {
+        // Key state is tracked even with nothing shown, so a key released while loading isn't stuck.
+        switch intent {
+        case let .arrowKeyDown(key): heldArrowKeys.insert(key)
+        case let .arrowKeyUp(key): heldArrowKeys.remove(key)
+        default: break
+        }
         guard let panorama, let current = view else { return }
         switch intent {
         case .dragBegan:
@@ -104,8 +121,18 @@ public struct Viewer: Equatable, Sendable {
             view = Camera.reset(to: panorama.photo)
             inertia = .none
             drag = nil
+        case .arrowKeyDown:
+            // Pressing an arrow key cancels drag inertia (camera.md §7).
+            inertia = .none
+        case .arrowKeyUp:
+            // Releasing stops at once: there is no keyboard inertia.
+            break
+        case let .keyZoom(zoom):
+            // Zooming does not cancel inertia (camera.md §5).
+            view = Camera.keyZoom(current, zoom)
         case let .tick(dt):
-            let step = Camera.inertiaStep(current, inertia, dt: dt)
+            let turned = Camera.keyTurn(current, direction: KeyDirection(held: heldArrowKeys), dt: dt)
+            let step = Camera.inertiaStep(turned, inertia, dt: dt)
             view = step.view
             inertia = step.inertia
         }

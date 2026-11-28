@@ -98,6 +98,28 @@ struct CameraFixture: Decodable, Sendable {
         var description: String { name }
     }
 
+    struct Direction: Decodable, Sendable {
+        let x, y: Int
+    }
+
+    struct KeyTurnCase: Decodable, Sendable, CustomStringConvertible {
+        let name: String
+        let before: ViewValue
+        let direction: Direction
+        let dt: Double
+        let after: ViewValue
+        var description: String { name }
+    }
+
+    struct KeyZoomCase: Decodable, Sendable, CustomStringConvertible {
+        let name: String
+        let before: ViewValue
+        /// The character typed, as camera.md §7 maps it.
+        let key: String
+        let after: ViewValue
+        var description: String { name }
+    }
+
     let tolerance: Tolerance
     let constants: Constants
     let drag: [DragCase]
@@ -106,6 +128,8 @@ struct CameraFixture: Decodable, Sendable {
     let inertiaStep: [InertiaStepCase]
     let release: [ReleaseCase]
     let defaultView: [DefaultViewCase]
+    let keyTurn: [KeyTurnCase]
+    let keyZoom: [KeyZoomCase]
 
     static let url = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // ViewerCoreTests

@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1 done (spec and fixtures). T2–T12 not started.
-**Resume at:** T2 (keyboard in ViewerCore). T2, T3 and T4 are independent of each other.
+**Status:** T1, T2 done. T3–T12 not started.
+**Resume at:** T3 (detection, projections, flat photos in ViewerCore). T3 and T4 are independent of each other.
 
 ## Blockers
 
@@ -41,3 +41,4 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  T1 done: detection.md and folder.md (new); projection.md §6, §8–§10; camera.md §3, §5, §7, §10. Fixtures: 36 camera cases, 22 detection, 22 folder, 10 partial projection, 7 new photos (manifest schema 2). Independent recheck passed. Core 26/26; hosted app tests pass; UI tests blocked (flake, see Carried over).
 - 2026-11-29  UI-test blocker cleared without a code change: full app suite passed (hosted + 5 UI tests). Recorded as an environmental flake.
 - 2026-11-29  Owner: the window only appeared after a Dock click. Two reproduction attempts (minimized, closed) passed. Added UITestSupport.launch() (ignore saved state, diagnostics). App suite passes: hosted + 5 UI tests.
+- 2026-11-29  T2 done: `ArrowKey`, `KeyDirection`, `KeyZoom(character:)` ("+", "=", "-", "−"), `Camera.keyTurn` / `keyZoom`; `Viewer` intents `arrowKeyDown` / `arrowKeyUp` / `keyZoom`, held keys turn on `tick` and count in `isAnimating`; an arrow key cancels inertia, a zoom key doesn't. Held keys are tracked even with no photo, and kept across opens. The coverage clamp for key turns waits for T3. Core 40/40 (13 keyboard fixture cases); app suite passes (hosted + 5 UI tests).

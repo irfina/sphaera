@@ -77,8 +77,8 @@ Covers scenarios: supports the core and renderer scenarios of every story in thi
 ### T2: Keyboard in ViewerCore (implements US-04)
 Covers scenarios: "Arrow keys turn the view", "Keys zoom the view"
 
-- [ ] `Camera.keyTurn(direction:dt:)` and `Camera.keyZoom(_:)` per camera.md §7; `Viewer.Intent`s for key down / key up / tick, so holding a key is time-driven like inertia
-- [ ] Core tests run the keyboard cases in `camera.json`; the constants check covers `KEY_TURN_RATE` and `KEY_ZOOM_STEP`
+- [x] `Camera.keyTurn(direction:dt:)` and `Camera.keyZoom(_:)` per camera.md §7; `Viewer.Intent`s for key down / key up / tick, so holding a key is time-driven like inertia
+- [x] Core tests run the keyboard cases in `camera.json`; the constants check covers `KEY_TURN_RATE` and `KEY_ZOOM_STEP`
 
 ### T3: Detection, projections and flat photos in ViewerCore (implements US-06, US-07, US-08, US-11, US-12)
 Covers scenarios: all of US-06; "Cropped panorama is placed by its metadata", "View is limited to the covered area"; core side of "Something is visible quickly", "Show information panel", "Unsupported or corrupt file"
