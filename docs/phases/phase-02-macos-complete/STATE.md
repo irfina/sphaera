@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T3 done. T4–T12 not started.
-**Resume at:** T4 (folder sequence in ViewerCore). T5 (ImageIO decoder) is also unblocked.
+**Status:** T1–T4 done. T5–T12 not started.
+**Resume at:** T5 (ImageIO decoder). T7 (folder reader adapter) is also unblocked.
 
 ## Blockers
 
@@ -49,3 +49,4 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  Owner: the window only appeared after a Dock click. Two reproduction attempts (minimized, closed) passed. Added UITestSupport.launch() (ignore saved state, diagnostics). App suite passes: hosted + 5 UI tests.
 - 2026-11-29  T2 done: `ArrowKey`, `KeyDirection`, `KeyZoom(character:)` ("+", "=", "-", "−"), `Camera.keyTurn` / `keyZoom`; `Viewer` intents `arrowKeyDown` / `arrowKeyUp` / `keyZoom`, held keys turn on `tick` and count in `isAnimating`; an arrow key cancels inertia, a zoom key doesn't. Held keys are tracked even with no photo, and kept across opens. The coverage clamp for key turns waits for T3. Core 40/40 (13 keyboard fixture cases); app suite passes (hosted + 5 UI tests).
 - 2026-11-29  T3 done: `PanoramaDetector`, `CropArea` (degrees; PLAN deviation), `Projection.partial`, `FlatPhoto`, `ShownAs`; `Viewer.State.showing(Content)` with `.panorama` / `.flat`, `showAsPanorama`, `resized(ViewSize)`, `showPreview` then `finishLoading` (keeps the view; a full-decode failure after a preview keeps the preview and reports the error). Coverage clamp in `Coverage` + optional `coverage:` on every Camera op; inertia stops an axis the clamp touches. `GPano` gains `ProjectionType` and the six crop fields (as Double, so non-integers reach detection); `PhotoInfo` gains byte size, capture date (`DateComponents`, no invented time zone) and camera model. `PhotoDecodeError`: `unsupportedFormat`, `damaged`, `tooLarge`, `missing`, `noPermission` (replaces `unreadable`). `Camera.reset(to:)` became `Camera.defaultView(for:viewSize:)`. App adapted minimally (see Interim). Core 55/55 (all 22 detection and 23 coverage cases); app suite passes (hosted + 5 UI tests).
+- 2026-11-29  T4 done: `FolderSequence` (members per folder.md §1, NFC natural sort with ASCII-only case folding and a scalar tie-break, wrapping `stepped`), `FolderEntry`, `FolderReader` port. `Viewer`: `setFolder(_:for:)` (the listing may arrive before or after the photo; one for an older open is ignored), `step(.next / .previous) -> LoadRequest?` (nil with one member). A File › Open adopts its folder only once its photo shows, so a failed open keeps the previous photo's sequence; a step moves the position before decoding, so a failed member is passed next time. Core 67/67 (all 22 folder cases); app builds.

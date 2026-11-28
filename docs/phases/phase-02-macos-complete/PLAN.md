@@ -93,8 +93,8 @@ Covers scenarios: all of US-06; "Cropped panorama is placed by its metadata", "V
 ### T4: Folder sequence in ViewerCore (implements US-09)
 Covers scenarios: "Next and previous", "Ends of the sequence"
 
-- [ ] `FolderSequence` value object (natural sort, wrap) and `FolderReader` port; `Viewer` next / previous intents open in the default view
-- [ ] Core tests run `folder.json`
+- [x] `FolderSequence` value object (natural sort, wrap) and `FolderReader` port; `Viewer` next / previous intents open in the default view
+- [x] Core tests run `folder.json`
 
 ### T5: ImageIO decoder (implements US-06, US-07, US-08, US-11, US-12)
 Covers scenarios: decoder side of US-06, "Cropped panorama is placed by its metadata", both US-08 scenarios, "Show information panel", "Unsupported or corrupt file"

@@ -70,6 +70,18 @@ public struct Viewer: Equatable, Sendable {
     public private(set) var heldArrowKeys: Set<ArrowKey> = []
     /// The error from the most recent failed load, cleared by the next `open(_:)`.
     public private(set) var lastLoadError: PhotoDecodeError?
+    /// The folder sequence of the shown photo (US-09). Nil until a photo has been shown.
+    public private(set) var sequence: FolderSequence?
+    /// The open whose folder `sequence` was built from, so a late listing finds its sequence.
+    private var sequenceRequest: LoadRequest?
+    /// A File › Open or drop still loading, with the sequence it brings if it succeeds.
+    /// A failed open keeps the previous photo, and with it the previous sequence (US-12).
+    private var userOpen: UserOpen?
+
+    private struct UserOpen: Equatable, Sendable {
+        let request: LoadRequest
+        var sequence: FolderSequence
+    }
 
     public init() {}
 
@@ -118,8 +130,37 @@ public struct Viewer: Equatable, Sendable {
         return Coverage(crop: crop, viewSize: viewSize)
     }
 
-    /// Starts loading a photo. The previous photo, if any, stays visible and usable.
+    /// File › Open or drop (US-01): starts loading a photo. The previous photo, if any, stays
+    /// visible and usable. Its folder arrives later through `setFolder(_:for:)`.
     public mutating func open(_ url: URL) -> LoadRequest {
+        let request = beginLoad(url)
+        userOpen = UserOpen(request: request, sequence: FolderSequence(single: url))
+        return request
+    }
+
+    /// The listing of `request`'s folder (folder.md §4). Ignored unless `request` is the open
+    /// that is loading or whose photo is shown. A folder that can't be listed is simply never set.
+    public mutating func setFolder(_ entries: [FolderEntry], for request: LoadRequest) {
+        let folder = FolderSequence(opened: request.url, entries: entries)
+        if userOpen?.request == request {
+            userOpen?.sequence = folder
+        } else if sequenceRequest == request {
+            sequence = folder
+        }
+    }
+
+    /// Next or previous photo in the folder (US-09, folder.md §3): returns the load to decode,
+    /// or nil when there is nothing to step to. The position moves even if that photo then fails,
+    /// so the next step goes past it (folder.md §4).
+    public mutating func step(_ step: FolderSequence.Step) -> LoadRequest? {
+        guard let sequence, sequence.members.count > 1 else { return nil }
+        let moved = sequence.stepped(step)
+        self.sequence = moved
+        userOpen = nil
+        return beginLoad(moved.current)
+    }
+
+    private mutating func beginLoad(_ url: URL) -> LoadRequest {
         nextRequestID += 1
         let request = LoadRequest(id: nextRequestID, url: url)
         pending = request
@@ -136,6 +177,7 @@ public struct Viewer: Equatable, Sendable {
     public mutating func showPreview(_ request: LoadRequest, photo: Photo) -> Bool {
         guard request == pending, !pendingShowsPreview else { return false }
         pendingShowsPreview = true
+        adoptSequence(of: request)
         show(photo)
         return true
     }
@@ -150,12 +192,22 @@ public struct Viewer: Equatable, Sendable {
         pendingShowsPreview = false
         switch result {
         case .success(let photo):
+            adoptSequence(of: request)
             // After a preview the metadata is the same, so the view stays where the user put it.
             if !hadPreview || photo != content?.photo { show(photo) }
         case .failure(let error):
+            if userOpen?.request == request { userOpen = nil }
             lastLoadError = error
         }
         return true
+    }
+
+    /// A user open that shows its photo brings its folder sequence with it.
+    private mutating func adoptSequence(of request: LoadRequest) {
+        guard let open = userOpen, open.request == request else { return }
+        sequence = open.sequence
+        sequenceRequest = request
+        userOpen = nil
     }
 
     private mutating func show(_ photo: Photo) {
