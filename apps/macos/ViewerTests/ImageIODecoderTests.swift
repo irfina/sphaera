@@ -179,11 +179,13 @@ import ViewerCore
     /// D3's largest photo: accepted from its header, and previewed. Its full decode is 2 GB of RGBA
     /// and needs T6's tiles to show, so it is checked there.
     @Test func previewsA32768x16384Photo() async throws {
-        let url = try TempImages.write(width: 32768, height: 16384, type: .png, grey: true)
-        defer { try? FileManager.default.removeItem(at: url) }
-        let preview = try #require(try await ImageIODecoder().decodePreview(url))
-        #expect(preview.image.width == 4096 && preview.image.height == 2048)
-        #expect(preview.photo.info.pixelWidth == 32768 && preview.photo.info.pixelHeight == 16384)
+        try await LargeImages.oneAtATime {
+            let url = try TempImages.write(width: 32768, height: 16384, type: .png, grey: true)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let preview = try #require(try await ImageIODecoder().decodePreview(url))
+            #expect(preview.image.width == 4096 && preview.image.height == 2048)
+            #expect(preview.photo.info.pixelWidth == 32768 && preview.photo.info.pixelHeight == 16384)
+        }
     }
 
     @Test(arguments: [

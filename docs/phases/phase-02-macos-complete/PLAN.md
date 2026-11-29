@@ -51,6 +51,8 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 
 - **`CropArea` holds degrees, not GPano pixels (T3).** ARCHITECTURE.md §3 says it holds the full and cropped pixel sizes and offsets. The core stores the derived area (lonMin, lonSpan, latMax, latSpan) instead, built by `CropArea(gpano:)` from the pixels per detection.md §3, because camera.md §10, projection.md §6 and the `coverage` fixtures are all written in degrees and a crop given in degrees has no pixel form. The invariant (crop inside the full panorama, sizes > 0) is enforced on the pixels by `CropArea(gpano:)` and on the degrees by the validating initialiser.
 
+- **`PanoramaRenderer` port reshaped (T6).** ARCHITECTURE.md §3 lists the port as "draw a Panorama from a Viewpoint". It now takes a `Viewer.Content` (panorama or flat photo), uploads off the main thread (`upload(_:wraps:)`, which throws `PhotoDecodeError.notEnoughMemory` when textures can't be allocated, so the failure is an ordinary US-12 open failure that keeps the previous photo), and adds `reshow` (Show as Panorama keeps the pixels) and `renderView` (US-15 export). `PhotoDecodeError` gains `notEnoughMemory`.
+
 ## Decisions needed before starting
 
 - ~~**D1: App Sandbox (blocks T7).**~~ Resolved 2026-11-29: sandbox stays off this phase; revisit with PRODUCT.md open question 4 before phase-05.
@@ -108,13 +110,13 @@ Covers scenarios: decoder side of US-06, "Cropped panorama is placed by its meta
 ### T6: Metal renderer (implements US-06, US-07, US-08, US-15)
 Covers scenarios: render side of "Ordinary photo", "Cropped panorama is placed by its metadata", both US-08 scenarios; the pixels of "Export the view to a JPEG file"
 
-- [ ] Partial mapping and background colour in `Panorama.metal`, checked against the new `projection.json` cases on the GPU
-- [ ] Flat mode: the photo fitted to the view, letterboxed in the background colour
-- [ ] Tiling: textures split by the device's max texture size; the shader picks the tile; no seams at tile edges
-- [ ] Preview → full texture swap without a visible jump
-- [ ] `PanoramaRenderer` gains an export path: render the current view offscreen at a given pixel size and return the image (reuses the phase-01 offscreen test path)
-- [ ] Texture allocation failure is reported through the port instead of drawing black (phase-01 STATE note)
-- [ ] Golden renders: partial panorama, flat photo, tiled image across a tile edge (recorded, reviewed by eye, committed)
+- [x] Partial mapping and background colour in `Panorama.metal`, checked against the new `projection.json` cases on the GPU
+- [x] Flat mode: the photo fitted to the view, letterboxed in the background colour
+- [x] Tiling: textures split by the device's max texture size; the shader picks the tile; no seams at tile edges
+- [x] Preview → full texture swap without a visible jump
+- [x] `PanoramaRenderer` gains an export path: render the current view offscreen at a given pixel size and return the image (reuses the phase-01 offscreen test path)
+- [x] Texture allocation failure is reported through the port instead of drawing black (phase-01 STATE note)
+- [x] Golden renders: partial panorama, flat photo, tiled image across a tile edge (recorded, reviewed by eye, committed)
 
 ### T7: Folder reader adapter (implements US-09)
 Covers scenarios: "Next and previous", "Ends of the sequence"

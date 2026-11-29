@@ -1,3 +1,4 @@
+import Foundation
 import Metal
 import MetalKit
 import OSLog
@@ -10,27 +11,49 @@ enum RendererError: Error, Equatable {
 }
 
 /// Uniforms for Panorama.metal. Must match `PanoramaUniforms` there field for field
-/// (4 floats + float2: 24 bytes, 8-byte aligned in both languages).
+/// (96 bytes, 16-byte aligned in both languages).
 struct PanoramaUniforms {
-    var yaw: Float
-    var pitch: Float
-    var tanH: Float
-    var tanV: Float
+    var yaw: Float = 0
+    var pitch: Float = 0
+    var tanH: Float = 1
+    var tanV: Float = 1
     var viewSize: SIMD2<Float>
+    var imageSize: SIMD2<Float> = SIMD2(1, 1)
+    /// projection.md §6 lonMin, lonSpan, latMax, latSpan in radians.
+    var crop: SIMD4<Float> = SIMD4(-.pi, 2 * .pi, .pi / 2, .pi)
+    var background: SIMD4<Float> = MetalPanoramaRenderer.backgroundLinear
+    var mode: UInt32 = 0
+    var wraps: UInt32 = 1
+    var cols: UInt32 = 0
+    var rows: UInt32 = 0
+    var tileInterior: Float = 0
+    var tileOverlap: Float = 0
+
+    static let flatMode: UInt32 = 1
 
     /// projection.md §4: tanH from the horizontal FOV, tanV derived from the aspect ratio.
-    init(_ view: Viewpoint, width: Double, height: Double) {
+    init(_ view: Viewpoint?, width: Double, height: Double) {
+        viewSize = SIMD2(Float(width), Float(height))
+        guard let view else { return }
         let tanH = tan(view.fov * .pi / 360)
         yaw = Float(view.yaw * .pi / 180)
         pitch = Float(view.pitch * .pi / 180)
         self.tanH = Float(tanH)
         tanV = Float(tanH * height / width)
-        viewSize = SIMD2(Float(width), Float(height))
+    }
+
+    /// projection.md §6: the crop area of a partial panorama; nil is the whole sphere.
+    mutating func setCrop(_ area: CropArea?) {
+        guard let area else { return }
+        let radians = { (degrees: Double) in Float(degrees * .pi / 180) }
+        crop = SIMD4(radians(area.lonMin), radians(area.lonSpan), radians(area.latMax), radians(area.latSpan))
+        wraps = area.lonSpan == 360 ? 1 : 0
     }
 }
 
 /// The Metal adapter for the `PanoramaRenderer` port (ARCHITECTURE.md §1): one full-screen
-/// triangle whose fragment shader follows shared/spec/projection.md.
+/// triangle whose fragment shader follows shared/spec/projection.md, for panoramas (full and
+/// partial) and flat photos alike.
 ///
 /// Drawing is on demand. An attached `MTKView` is paused and redraws only when `show` or a
 /// changed Viewpoint asks for it (or AppKit resizes it), so an idle viewer costs no GPU time.
@@ -38,19 +61,33 @@ struct PanoramaUniforms {
 @MainActor
 final class MetalPanoramaRenderer: PanoramaRenderer {
     typealias Image = PixelBuffer
+    typealias Upload = UploadedImage
 
     /// sRGB target, so the sRGB texture round-trips without a colour shift.
     static let colorPixelFormat: MTLPixelFormat = .bgra8Unorm_srgb
+    /// Must match `MAX_TILES` in Panorama.metal.
+    static let maxTiles = 16
+    /// projection.md §10 `BACKGROUND`, sRGB (31, 31, 31).
+    nonisolated static let backgroundSRGB: UInt8 = 31
+    /// The same colour in linear light, which the sRGB target encodes back to 31.
+    nonisolated static let backgroundLinear: SIMD4<Float> = {
+        let c = Double(backgroundSRGB) / 255
+        let linear = Float(pow((c + 0.055) / 1.055, 2.4))
+        return SIMD4(linear, linear, linear, 1)
+    }()
 
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     private let projectPipeline: MTLComputePipelineState
-    private let sampler: MTLSamplerState
+    private let wrapSampler: MTLSamplerState
+    private let clampSampler: MTLSamplerState
+    private let tileSampler: MTLSamplerState
+    nonisolated let uploader: TextureUploader
     private static let log = Logger(subsystem: "io.github.irfina.sphaera", category: "Rendering")
 
-    private var texture: MTLTexture?
-    private(set) var panorama: Panorama?
+    private var image: UploadedImage?
+    private(set) var content: Viewer.Content?
     private(set) var viewpoint: Viewpoint?
 
     private weak var view: MTKView?
@@ -58,10 +95,15 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
     /// How many redraws have been requested. Tests use it to check the on-demand rule.
     private(set) var redrawRequests = 0
 
-    init(device: MTLDevice? = MTLCreateSystemDefaultDevice()) throws(RendererError) {
+    /// `maxTextureSize` overrides the device's limit, so tests can tile small images.
+    init(device: MTLDevice? = MTLCreateSystemDefaultDevice(), maxTextureSize: Int? = nil) throws(RendererError) {
         guard let device, let queue = device.makeCommandQueue() else { throw .noDevice }
         self.device = device
         self.queue = queue
+        uploader = TextureUploader(
+            device: device, queue: queue,
+            maxTextureSize: maxTextureSize ?? TextureUploader.maxTextureSize(of: device),
+            maxTiles: Self.maxTiles)
 
         let library: MTLLibrary
         do {
@@ -85,44 +127,70 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
             throw .setupFailed("pipeline: \(error)")
         }
 
-        // projection.md §5: linear with mipmaps, repeat on u (wraps the seam), clamp on v.
-        let samplerDescriptor = MTLSamplerDescriptor()
-        samplerDescriptor.minFilter = .linear
-        samplerDescriptor.magFilter = .linear
-        samplerDescriptor.mipFilter = .linear
-        samplerDescriptor.sAddressMode = .repeat
-        samplerDescriptor.tAddressMode = .clampToEdge
-        guard let sampler = device.makeSamplerState(descriptor: samplerDescriptor) else {
-            throw .setupFailed("sampler")
+        // projection.md §5, §6, §9: linear with mipmaps. Repeat on u wraps a full panorama's
+        // seam; a partial panorama or flat photo clamps. Tiles clamp (their overlap holds the
+        // neighbouring pixels) and stop at mip level 4 (§8).
+        func makeSampler(wrapU: Bool, maxLevel: Float) throws(RendererError) -> MTLSamplerState {
+            let s = MTLSamplerDescriptor()
+            s.minFilter = .linear
+            s.magFilter = .linear
+            s.mipFilter = .linear
+            s.sAddressMode = wrapU ? .repeat : .clampToEdge
+            s.tAddressMode = .clampToEdge
+            s.lodMaxClamp = maxLevel
+            guard let sampler = device.makeSamplerState(descriptor: s) else { throw .setupFailed("sampler") }
+            return sampler
         }
-        self.sampler = sampler
+        wrapSampler = try makeSampler(wrapU: true, maxLevel: .greatestFiniteMagnitude)
+        clampSampler = try makeSampler(wrapU: false, maxLevel: .greatestFiniteMagnitude)
+        tileSampler = try makeSampler(wrapU: false, maxLevel: Float(TextureUploader.tileMipLevels - 1))
     }
 
     // MARK: PanoramaRenderer
 
-    /// Uploads the pixels and generates mipmaps on the GPU. The caller can drop `image`
-    /// afterwards: the renderer keeps only the texture (a 16384 × 8192 buffer is 512 MB).
-    func show(_ panorama: Panorama, image: PixelBuffer) {
-        if let texture = makeTexture(image) {
-            self.texture = texture
-        } else {
-            // Only on allocation failure: the decoder already rejects oversized images.
-            // Draw nothing rather than the previous photo under the new photo's title.
-            Self.log.error("Texture upload failed for \(image.width) × \(image.height)")
-            self.texture = nil
-        }
-        self.panorama = panorama
+    /// Off the main thread (ARCHITECTURE.md §4): a 16384 × 8192 copy takes a noticeable time.
+    @concurrent
+    nonisolated func upload(_ image: PixelBuffer, wraps: Bool) async throws(PhotoDecodeError) -> UploadedImage {
+        try uploader.upload(image, wraps: wraps)
+    }
+
+    /// The caller can drop the decoded pixels afterwards: only the textures remain.
+    func show(_ content: Viewer.Content, upload: UploadedImage) {
+        image = upload
+        self.content = content
         requestRedraw()
     }
 
-    /// The uploaded texture's width, for tests; nil with none.
-    var textureWidth: Int? { texture?.width }
+    func reshow(_ content: Viewer.Content) {
+        self.content = content
+        requestRedraw()
+    }
 
     func draw(_ viewpoint: Viewpoint) {
         guard viewpoint != self.viewpoint else { return }
         self.viewpoint = viewpoint
         requestRedraw()
     }
+
+    func renderView(width: Int, height: Int) -> PixelBuffer? {
+        guard uniforms(viewpoint: viewpoint, width: Double(width), height: Double(height)) != nil else { return nil }
+        return try? renderImage(viewpoint, width: width, height: height)
+    }
+
+    /// For tests: uploads on the calling thread, then shows.
+    func show(_ content: Viewer.Content, image: PixelBuffer) throws(PhotoDecodeError) {
+        show(content, upload: try uploader.upload(image, wraps: content.wraps))
+    }
+
+    var panorama: Panorama? {
+        if case let .panorama(panorama) = content { return panorama }
+        return nil
+    }
+
+    /// The uploaded image's width in pixels, for tests; nil with none.
+    var textureWidth: Int? { image?.width }
+    /// How many textures hold the image: 1, or the tile count.
+    var textureCount: Int { image?.textures.count ?? 0 }
 
     // MARK: On-screen
 
@@ -157,6 +225,28 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
         commandBuffer.commit()
     }
 
+    /// The uniforms for the current content, or nil when there is nothing to draw.
+    private func uniforms(viewpoint: Viewpoint?, width: Double, height: Double) -> PanoramaUniforms? {
+        guard let image, let content, width > 0, height > 0 else { return nil }
+        var u: PanoramaUniforms
+        switch content {
+        case let .panorama(panorama):
+            guard let viewpoint else { return nil }
+            u = PanoramaUniforms(viewpoint, width: width, height: height)
+            u.setCrop(panorama.projection.crop)
+        case .flat:
+            u = PanoramaUniforms(nil, width: width, height: height)
+            u.mode = PanoramaUniforms.flatMode
+            u.wraps = 0
+        }
+        u.imageSize = SIMD2(Float(image.width), Float(image.height))
+        u.cols = UInt32(image.cols)
+        u.rows = UInt32(image.rows)
+        u.tileInterior = Float(image.tileInterior)
+        u.tileOverlap = Float(TextureUploader.tileOverlap)
+        return u
+    }
+
     private func encode(
         _ commandBuffer: MTLCommandBuffer, pass: MTLRenderPassDescriptor,
         viewpoint: Viewpoint?, width: Double, height: Double
@@ -164,25 +254,26 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        if let texture, let viewpoint, width > 0, height > 0 {
-            var uniforms = PanoramaUniforms(viewpoint, width: width, height: height)
+        if let image, var uniforms = uniforms(viewpoint: viewpoint, width: width, height: height) {
             encoder.setRenderPipelineState(pipeline)
             encoder.setFragmentBytes(&uniforms, length: MemoryLayout<PanoramaUniforms>.stride, index: 0)
-            encoder.setFragmentTexture(texture, index: 0)
-            encoder.setFragmentSamplerState(sampler, index: 0)
+            encoder.setFragmentTextures(image.textures, range: 0..<image.textures.count)
+            encoder.setFragmentSamplerStates([wrapSampler, clampSampler, tileSampler], range: 0..<3)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         }
         encoder.endEncoding()
     }
 
-    // MARK: Offscreen (tests, golden renders)
+    // MARK: Offscreen (export, tests, golden renders)
 
-    /// Renders the current panorama at `viewpoint` into an RGBA8 sRGB buffer, waiting for the GPU.
-    func renderImage(_ viewpoint: Viewpoint, width: Int, height: Int) throws(RendererError) -> PixelBuffer {
+    /// Renders the current content at `viewpoint` (ignored for a flat photo) into an RGBA8 sRGB
+    /// buffer, waiting for the GPU.
+    func renderImage(_ viewpoint: Viewpoint?, width: Int, height: Int) throws(RendererError) -> PixelBuffer {
+        guard width > 0, height > 0 else { throw .renderFailed }
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: Self.colorPixelFormat, width: width, height: height, mipmapped: false)
         descriptor.usage = .renderTarget
-        descriptor.storageMode = cpuReadableStorage
+        descriptor.storageMode = uploader.cpuWritableStorage
         guard let target = device.makeTexture(descriptor: descriptor),
               let commandBuffer = queue.makeCommandBuffer()
         else { throw .renderFailed }
@@ -211,14 +302,16 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
         return PixelBuffer(width: width, height: height, bytesPerRow: bytesPerRow, bytes: bytes)
     }
 
-    /// Runs the shader's projection (projection.md §2–§4) at NDC points: (λ°, φ°, u, v) each.
+    /// Runs the shader's projection (projection.md §2–§4, §6) at NDC points. Each result is
+    /// (λ°, φ°, u, v) with §1's u and v, then (u_c, v_c, inside, 0) for `crop` (nil: the whole sphere).
     /// Lets tests check `shared/fixtures/core-cases/projection.json` against the GPU code itself.
-    func project(_ ndc: [SIMD2<Float>], viewpoint: Viewpoint, width: Double, height: Double)
-        throws(RendererError) -> [SIMD4<Float>]
+    func project(_ ndc: [SIMD2<Float>], viewpoint: Viewpoint, width: Double, height: Double, crop: CropArea? = nil)
+        throws(RendererError) -> [(projected: SIMD4<Float>, cropped: SIMD4<Float>)]
     {
         guard !ndc.isEmpty else { return [] }
         var uniforms = PanoramaUniforms(viewpoint, width: width, height: height)
-        let outLength = ndc.count * MemoryLayout<SIMD4<Float>>.stride
+        uniforms.setCrop(crop)
+        let outLength = 2 * ndc.count * MemoryLayout<SIMD4<Float>>.stride
         guard let input = device.makeBuffer(bytes: ndc, length: ndc.count * MemoryLayout<SIMD2<Float>>.stride),
               let output = device.makeBuffer(length: outLength, options: .storageModeShared),
               let commandBuffer = queue.makeCommandBuffer(),
@@ -234,40 +327,19 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         guard commandBuffer.status == .completed else { throw .renderFailed }
-        let result = output.contents().bindMemory(to: SIMD4<Float>.self, capacity: ndc.count)
-        return Array(UnsafeBufferPointer(start: result, count: ndc.count))
+        let result = output.contents().bindMemory(to: SIMD4<Float>.self, capacity: 2 * ndc.count)
+        return (0..<ndc.count).map { (result[2 * $0], result[2 * $0 + 1]) }
     }
+}
 
-    // MARK: Textures
-
-    /// Shared on Apple silicon; managed where the GPU has its own memory.
-    private var cpuReadableStorage: MTLStorageMode {
-        device.hasUnifiedMemory ? .shared : .managed
-    }
-
-    /// Copies straight into a CPU-writable texture (no staging buffer, so no second copy of a
-    /// large image), then fills the mip chain on the GPU. The queue runs in order, so the first
-    /// draw sees the finished mips without waiting here.
-    private func makeTexture(_ image: PixelBuffer) -> MTLTexture? {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm_srgb, width: image.width, height: image.height, mipmapped: true)
-        descriptor.usage = .shaderRead
-        descriptor.storageMode = cpuReadableStorage
-        guard image.bytes.count >= image.bytesPerRow * image.height,
-              let texture = device.makeTexture(descriptor: descriptor)
-        else { return nil }
-        texture.label = "Panorama"
-        image.bytes.withUnsafeBytes { raw in
-            texture.replace(region: MTLRegionMake2D(0, 0, image.width, image.height),
-                            mipmapLevel: 0, withBytes: raw.baseAddress!, bytesPerRow: image.bytesPerRow)
+extension Viewer.Content {
+    /// projection.md §8: a tiled image's left and right overlap wraps only when the photo's
+    /// edges meet, which is a full panorama or a 360° band.
+    var wraps: Bool {
+        switch self {
+        case let .panorama(panorama): panorama.projection.crop.map { $0.lonSpan == 360 } ?? true
+        case .flat: false
         }
-        guard let commandBuffer = queue.makeCommandBuffer(),
-              let blit = commandBuffer.makeBlitCommandEncoder()
-        else { return nil }
-        blit.generateMipmaps(for: texture)
-        blit.endEncoding()
-        commandBuffer.commit()
-        return texture
     }
 }
 

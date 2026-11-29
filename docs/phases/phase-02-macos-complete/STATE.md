@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T5 done. T6–T12 not started.
-**Resume at:** T6 (Metal renderer). T7 (folder reader adapter) is also unblocked.
+**Status:** T1–T6 done. T7–T12 not started.
+**Resume at:** T7 (folder reader adapter).
 
 ## Blockers
 
@@ -28,10 +28,18 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 
 ## Interim app code to replace
 
-- `ViewerModel` shows a **flat** photo as a full panorama at the default view (`renderer.show(Panorama(… .full))`, `draw(Viewpoint.default(for: nil))`) because the renderer has no flat mode yet. T6 replaces it with the flat draw; T8 wires View › Show as Panorama (`Viewer.Intent.showAsPanorama`).
-- The renderer draws partial panoramas as full until T6's partial mapping. The core already clamps their view (camera.md §10).
-- The decoder now accepts up to 32768 × 16384, but the renderer still uploads one texture (limit 16384), so anything wider than 16384 fails the upload and draws nothing until T6's tiles. T6 should also full-decode the generated 32768 × 16384 image (T5 tests only preview it, to keep the suite's memory down).
+- T8 wires View › Show as Panorama (`Viewer.Intent.showAsPanorama`; `ViewerModel.apply` already calls `renderer.reshow` when the content changes).
 - `ViewerModel` doesn't call `Viewer.setFolder` yet; T7 adds the reader, T8 the Next/Previous commands.
+
+## Renderer notes (T6)
+
+- One fragment shader for every content: `mode` 0 projects (§1–§6, crop in radians; the whole sphere for `full`), `mode` 1 fits a flat photo (§9). Outside the crop or the fitted rect: `BACKGROUND`, passed as linear light so the sRGB target writes 31.
+- The §5 seam fix now applies to the crop's wrap point too, so a partial panorama's gap edge doesn't pick the smallest mip.
+- Tiles: separate textures bound as `array<texture2d<half>, 16>`; `TextureUploader` copies the interior straight from the decoded buffer and only the overlap strips through a staging buffer. 32768 × 16384 on a 16384 GPU is 3 × 2 tiles. Tiles stop at mip level 4 (§8), so near the poles a tiled render keeps finer lines than a single texture; the tiled-vs-single test keeps away from the poles.
+- Upload waits for mip generation and checks the command buffer, so a GPU allocation failure is `.notEnoughMemory`, not black.
+- **Decoder fix found here:** a `CGContext` of 2 GB or more draws nothing without an error, and 32768 × 16384 RGBA is exactly 2 GB, so the T5 decoder returned an all-zero image at the D3 maximum. It now draws in strips of ≤ 1 GB, and rejects an opaque image still at alpha 0 after drawing (ImageIO also fails silently under memory pressure) as `.notEnoughMemory`.
+- The full 32768 × 16384 decode-and-draw test peaks near 5 GB and gets the test host killed beside the rest of the suite on this 16 GB Mac, so it is opt-in: `TEST_RUNNER_SPHAERA_LARGE_TESTS=1 xcodebuild … test-without-building "-only-testing:ViewerTests/RendererContentTests/the32768x16384PhotoDecodesAndDrawsTiled()"`. Passed 2026-11-29. Swift Testing names need the `()` in `-only-testing`; without it nothing runs and the run still "succeeds".
+- Golden renders added: partial-edges, band-bottom, flat-fitted, tiled-edge, tiled-minified (reviewed by eye). The seven phase-01 goldens are unchanged.
 
 ## Decoder notes (T5)
 
@@ -41,7 +49,6 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 
 ## Carried over from phase-01
 
-- Renderer `show` can't report texture allocation failure through the port (now T6).
 - EXIF orientation is ignored (now specified in detection.md §5; T5 applies it). Only the first image in a file is read; still out of scope.
 - Window size and position are not restored. Not required by any story.
 - App Sandbox off (D1: stays off this phase); signing ad hoc (phase-05).
@@ -58,3 +65,4 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  T3 done: `PanoramaDetector`, `CropArea` (degrees; PLAN deviation), `Projection.partial`, `FlatPhoto`, `ShownAs`; `Viewer.State.showing(Content)` with `.panorama` / `.flat`, `showAsPanorama`, `resized(ViewSize)`, `showPreview` then `finishLoading` (keeps the view; a full-decode failure after a preview keeps the preview and reports the error). Coverage clamp in `Coverage` + optional `coverage:` on every Camera op; inertia stops an axis the clamp touches. `GPano` gains `ProjectionType` and the six crop fields (as Double, so non-integers reach detection); `PhotoInfo` gains byte size, capture date (`DateComponents`, no invented time zone) and camera model. `PhotoDecodeError`: `unsupportedFormat`, `damaged`, `tooLarge`, `missing`, `noPermission` (replaces `unreadable`). `Camera.reset(to:)` became `Camera.defaultView(for:viewSize:)`. App adapted minimally (see Interim). Core 55/55 (all 22 detection and 23 coverage cases); app suite passes (hosted + 5 UI tests).
 - 2026-11-29  T4 done: `FolderSequence` (members per folder.md §1, NFC natural sort with ASCII-only case folding and a scalar tie-break, wrapping `stepped`), `FolderEntry`, `FolderReader` port. `Viewer`: `setFolder(_:for:)` (the listing may arrive before or after the photo; one for an older open is ignored), `step(.next / .previous) -> LoadRequest?` (nil with one member). A File › Open adopts its folder only once its photo shows, so a failed open keeps the previous photo's sequence; a step moves the position before decoding, so a failed member is passed next time. Core 67/67 (all 22 folder cases); app builds.
 - 2026-11-29  T5 done: decoder reads GPano ProjectionType and crop fields, EXIF DateTimeOriginal (+ OffsetTimeOriginal when present) and TIFF Model, file size; decodes upright via ImageIO's thumbnail transform (orientation fixture matches the upright one); D3 limits checked from the header; `decodePreview` (≤ 4096 wide, nil for smaller photos) added to the `PhotoDecoder` port; `ViewerModel` shows the preview, then the full image without moving the view. Full error mapping, see Decoder notes. Tests: all 10 manifest fixtures, generated 16384 × 8192 (full + preview) and 32768 × 16384 (preview), header-declared oversize PNG/JPEG, truncated PNG/JPEG, corrupt PNG, empty, wrong extension, unreadable, folder, missing. Core 67/67; app suite passes (hosted + 5 UI tests).
+- 2026-11-29  T6 done: partial mapping and `BACKGROUND`, flat mode (interim flat-as-full removed), tiles per §8, upload off the main thread with allocation failure reported as `.notEnoughMemory` (port reshaped, PLAN deviation), `renderView` for export. Decoder now draws in strips (2 GB `CGContext` limit, see Renderer notes). Tests: 10 partial projection cases on the GPU, uniform layout, background, flat fit and letterbox, tiled vs single texture at 4 views, overlap wrap, upload failure, preview/full swap, export path, 5 new goldens; opt-in 32768 × 16384 full decode passes alone. Core 67/67; hosted app tests pass.

@@ -182,18 +182,50 @@ struct ImageIODecoder: PhotoDecoder {
         let bytesPerRow = width * PixelBuffer.bytesPerPixel
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw .damaged }
         var bytes = Data(count: bytesPerRow * height)
-        let drawn = bytes.withUnsafeMutableBytes { raw -> Bool in
-            guard let context = CGContext(
-                data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                bytesPerRow: bytesPerRow, space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
-            ) else { return false }
-            context.interpolationQuality = .none
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let opaque = isOpaque(image)
+        let drawn = bytes.withUnsafeMutableBytes { raw -> Bool? in
+            guard let base = raw.baseAddress else { return nil }
+            // A bitmap context of 2 GB or more draws nothing, without an error, and a
+            // 32768 × 16384 photo is exactly 2 GB. Drawing in strips of at most 1 GB keeps every
+            // context under that limit; each strip draws the whole image shifted so only its rows land.
+            let stripRows = max(1, (1 << 30) / bytesPerRow)
+            var top = 0
+            while top < height {
+                let rows = min(stripRows, height - top)
+                guard let context = CGContext(
+                    data: base + top * bytesPerRow, width: width, height: rows, bitsPerComponent: 8,
+                    bytesPerRow: bytesPerRow, space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+                ) else { return nil }
+                context.interpolationQuality = .none
+                // Core Graphics puts y = 0 at the bottom: rows top..<top+rows of the image sit
+                // at y = height − top − rows.
+                context.draw(image, in: CGRect(x: 0, y: -(height - top - rows), width: width, height: height))
+                top += rows
+            }
+            // ImageIO decodes lazily, at draw time, and when memory runs short it leaves the
+            // buffer untouched without any error. An opaque photo then has alpha 0, which it
+            // can't have once drawn, so a few samples tell. (A photo with alpha can't be checked.)
+            guard opaque else { return true }
+            let pixels = base.assumingMemoryBound(to: UInt8.self)
+            for y in [0, height / 2, height - 1] {
+                for x in [0, width / 2, width - 1]
+                where pixels[y * bytesPerRow + x * PixelBuffer.bytesPerPixel + 3] == 0 {
+                    return false
+                }
+            }
             return true
         }
-        guard drawn else { throw .damaged }
+        guard let drawn else { throw .damaged }
+        guard drawn else { throw .notEnoughMemory }
         return PixelBuffer(width: width, height: height, bytesPerRow: bytesPerRow, bytes: bytes)
+    }
+
+    private static func isOpaque(_ image: CGImage) -> Bool {
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: true
+        default: false
+        }
     }
 
     /// Reads the GPano fields by namespace, so it doesn't depend on the file's XMP prefix.

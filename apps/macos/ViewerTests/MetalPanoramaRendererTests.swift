@@ -54,7 +54,7 @@ import ViewerCore
         let view = try Viewpoint(yaw: c.view.yaw, pitch: c.view.pitch, fov: c.view.fov)
         let result = try renderer.project(
             [SIMD2(Float(c.ndc.x), Float(c.ndc.y))], viewpoint: view,
-            width: c.viewSize.width, height: c.viewSize.height)[0]
+            width: c.viewSize.width, height: c.viewSize.height)[0].projected
         let (longitude, latitude, u, v) = (Double(result.x), Double(result.y), Double(result.z), Double(result.w))
 
         if let expected = c.longitude {
@@ -84,7 +84,7 @@ import ViewerCore
           [0.0, 0.5, 1.0, 1.5])
     func seamLeavesNoLine(_ setup: (fov: Double, width: Int, height: Int), pixelShift: Double) throws {
         let renderer = try MetalPanoramaRenderer()
-        renderer.show(try Self.syntheticPanorama(), image: Self.seamImage(width: 2048, height: 1024))
+        try renderer.show(.panorama(try Self.syntheticPanorama()), image: Self.seamImage(width: 2048, height: 1024))
         let yaw = 180 + pixelShift * setup.fov / Double(setup.width)
         let image = try renderer.renderImage(
             try Viewpoint(yaw: yaw, pitch: 0, fov: setup.fov), width: setup.width, height: setup.height)
@@ -133,7 +133,7 @@ import ViewerCore
     func centreShowsTheMarkerAtTheView(_ c: (yaw: Double, pitch: Double, colour: String)) throws {
         let renderer = try MetalPanoramaRenderer()
         let decoded = try Self.decodedFixture("grid-2048x1024.png")
-        renderer.show(Panorama(photo: decoded.photo, projection: .full), image: decoded.image)
+        try renderer.show(.panorama(Panorama(photo: decoded.photo, projection: .full)), image: decoded.image)
         let image = try renderer.renderImage(try Viewpoint(yaw: c.yaw, pitch: c.pitch, fov: 75), width: 400, height: 300)
 
         // Off the exact centre, which sits on the equator line (or the pole), by about 3°.
@@ -155,7 +155,7 @@ import ViewerCore
     @Test func rightOfScreenIsRightOfImage() throws {
         let renderer = try MetalPanoramaRenderer()
         let decoded = try Self.decodedFixture("grid-2048x1024.png")
-        renderer.show(Panorama(photo: decoded.photo, projection: .full), image: decoded.image)
+        try renderer.show(.panorama(Panorama(photo: decoded.photo, projection: .full)), image: decoded.image)
         // fov 110 shows λ −55…55, so look at λ ≈ ±50 near the edges, just below the equator.
         let image = try renderer.renderImage(try Viewpoint(yaw: 40, pitch: 0, fov: 110), width: 400, height: 200)
         let right = image.rgba(x: 395, y: 104)  // λ ≈ 94°: green marker
@@ -170,6 +170,7 @@ import ViewerCore
         struct Case: Decodable, Sendable, CustomStringConvertible {
             struct ViewValue: Decodable, Sendable { let yaw, pitch, fov: Double }
             let name, file, panorama: String
+            let maxTextureSize: Int?
             let view: ViewValue
             var description: String { name }
         }
@@ -184,15 +185,16 @@ import ViewerCore
     static var recording: Bool { ProcessInfo.processInfo.environment["SPHAERA_RECORD_GOLDEN"] == "1" }
 
     @Test func goldenManifestLoads() throws {
-        #expect(try #require(Self.golden).cases.count >= 7)
+        #expect(try #require(Self.golden).cases.count >= 12)
     }
 
     @Test(arguments: golden?.cases ?? [])
     func matchesGoldenRender(_ c: GoldenFile.Case) throws {
         let manifest = try #require(Self.golden)
-        let renderer = try MetalPanoramaRenderer()
+        let renderer = try MetalPanoramaRenderer(maxTextureSize: c.maxTextureSize)
         let decoded = try Self.decodedFixture(c.panorama)
-        renderer.show(Panorama(photo: decoded.photo, projection: .full), image: decoded.image)
+        try renderer.show(Self.detected(decoded.photo), image: decoded.image)
+        if c.maxTextureSize != nil { #expect(renderer.textureCount > 1) }
         let view = try Viewpoint(yaw: c.view.yaw, pitch: c.view.pitch, fov: c.view.fov)
         let actual = try renderer.renderImage(view, width: manifest.size.width, height: manifest.size.height)
         let url = Self.fixtures.appending(path: "golden/\(c.file)")
@@ -244,7 +246,7 @@ import ViewerCore
         #expect(renderer.redrawRequests == start + 1)
         renderer.draw(try Viewpoint(yaw: 11, pitch: 0, fov: 75))
         #expect(renderer.redrawRequests == start + 2)
-        renderer.show(try Self.syntheticPanorama(), image: Self.seamImage(width: 64, height: 32))
+        try renderer.show(.panorama(try Self.syntheticPanorama()), image: Self.seamImage(width: 64, height: 32))
         #expect(renderer.redrawRequests == start + 3)
     }
 
@@ -256,7 +258,15 @@ import ViewerCore
 
     // MARK: Helpers
 
-    private static func decodedFixture(_ name: String) throws -> DecodedPhoto<PixelBuffer> {
+    /// What the window shows for `photo`: detection.md, as the core decides it.
+    static func detected(_ photo: Photo) -> Viewer.Content {
+        switch PanoramaDetector.detect(photo) {
+        case let .panorama(panorama): .panorama(panorama)
+        case let .flat(flat): .flat(flat)
+        }
+    }
+
+    static func decodedFixture(_ name: String) throws -> DecodedPhoto<PixelBuffer> {
         try ImageIODecoder.decodeSynchronously(fixtures.appending(path: "panoramas/\(name)"))
     }
 

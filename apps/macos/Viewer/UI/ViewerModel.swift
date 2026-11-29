@@ -44,60 +44,69 @@ final class ViewerModel {
     }
 
     /// Decodes `request`: a preview first for a wide photo (US-08 "Something is visible quickly"),
-    /// then the full image, which the core shows without moving the view.
+    /// then the full image, which the core shows without moving the view. Pixels go to the GPU
+    /// before the core switches, so a photo whose textures can't be allocated fails like any
+    /// other open and the current photo stays (US-12).
     private func load(_ request: Viewer.LoadRequest) async {
         latestRequest = request
         // A failed preview is not reported: the full decode fails the same way and says why.
         if let preview = try? await decoder.decodePreview(request.url), request == latestRequest,
+           let upload = try? await upload(preview), request == latestRequest,
            viewer.showPreview(request, photo: preview.photo) {
-            upload(preview.image)
-            syncRenderer()
+            show(upload)
         }
         guard request == latestRequest else { return }
 
-        let result: Result<DecodedPhoto<PixelBuffer>, PhotoDecodeError>
+        let result: Result<(Photo, UploadedImage?), PhotoDecodeError>
         do {
-            result = .success(try await decoder.decode(request.url))
+            let decoded = try await decoder.decode(request.url)
+            guard request == latestRequest else { return }
+            result = .success((decoded.photo, try await upload(decoded)))
         } catch {
             result = .failure(error)
         }
         guard request == latestRequest else { return }
         latestRequest = nil
 
-        viewer.finishLoading(request, with: result.map(\.photo))
+        viewer.finishLoading(request, with: result.map(\.0))
         switch result {
-        case .success(let decoded):
-            upload(decoded.image)
+        case .success((_, let upload)):
+            if let upload { show(upload) }
         case .failure(let error):
             openFailure = OpenFailure(fileName: request.url.lastPathComponent, error: error)
         }
         syncRenderer()
     }
 
-    /// Sends the shown photo's pixels to the renderer. The decoded pixels go out of scope after
-    /// this, so only the texture remains.
-    private func upload(_ image: PixelBuffer) {
-        // Until T6 draws flat photos, a flat one is drawn as a full panorama (interim).
-        switch viewer.content {
-        case let .panorama(panorama)?: renderer?.show(panorama, image: image)
-        case let .flat(flat)?: renderer?.show(Panorama(photo: flat.photo, projection: .full), image: image)
-        case nil: break
+    /// Copies decoded pixels to the GPU off the main thread; nil without a renderer. The
+    /// decoded pixels go out of scope after this, so only the textures remain.
+    private func upload(_ decoded: DecodedPhoto<PixelBuffer>) async throws(PhotoDecodeError) -> UploadedImage? {
+        guard let renderer else { return nil }
+        let wraps = switch PanoramaDetector.detect(decoded.photo) {
+        case let .panorama(panorama): Viewer.Content.panorama(panorama).wraps
+        case .flat: false
         }
+        return try await renderer.upload(decoded.image, wraps: wraps)
+    }
+
+    private func show(_ upload: UploadedImage) {
+        guard let content = viewer.content else { return }
+        renderer?.show(content, upload: upload)
+        syncRenderer()
     }
 
     /// Input from the window (T8). The core decides the new view; the renderer follows.
     func apply(_ intent: Viewer.Intent) {
+        let before = viewer.content
         viewer.apply(intent)
+        // Show as Panorama keeps the pixels and changes how they are drawn.
+        if let content = viewer.content, content != before { renderer?.reshow(content) }
         syncRenderer()
     }
 
+    /// A flat photo has no view: the renderer fits it by itself (projection.md §9).
     private func syncRenderer() {
-        if let view = viewer.view {
-            renderer?.draw(view)
-        } else if case .flat = viewer.content {
-            // Interim until T6's flat mode: a fixed view of the stand-in full panorama.
-            renderer?.draw(Viewpoint.default(for: nil))
-        }
+        if let view = viewer.view { renderer?.draw(view) }
     }
 }
 
@@ -111,6 +120,8 @@ extension PhotoDecodeError {
             "The file is no longer there. It may have been moved or deleted."
         case .noPermission:
             "You don't have permission to read this file."
+        case .notEnoughMemory:
+            "There isn't enough graphics memory to show this photo."
         case .unsupportedFormat:
             "Sphaera opens JPEG, PNG and HEIC photos."
         case let .tooLarge(width, height):

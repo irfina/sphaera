@@ -12,6 +12,8 @@ public enum PhotoDecodeError: Error, Equatable, Hashable, Sendable {
     case missing
     /// The file exists but can't be read with the user's permissions.
     case noPermission
+    /// Decoded, but the graphics memory for its pixels couldn't be allocated (projection.md §8).
+    case notEnoughMemory
 }
 
 /// A decoded photo: its metadata, plus pixels in whatever form the platform renderer uploads.
