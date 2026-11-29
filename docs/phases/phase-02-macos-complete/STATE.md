@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T7 done. T8–T12 not started.
-**Resume at:** T8 (keyboard, browsing, Show as Panorama input).
+**Status:** T1–T11 done. T12: VERIFICATION.md written; every scenario's automated evidence passes; manual checks M1–M7 wait on the owner.
+**Resume at:** T12, recording the owner's results for M1–M7 in VERIFICATION.md. If all pass, set the phase result to Pass and ask the owner before moving the phase to archive/.
 
 ## Blockers
 
@@ -26,10 +26,18 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - UI tests need macOS automation mode (approved 2026-11-26).
 - Metal Toolchain 27B47 installed; reinstall after an Xcode update.
 
-## Interim app code to replace
+## Waiting on owner (T12)
 
-- T8 wires View › Show as Panorama (`Viewer.Intent.showAsPanorama`; `ViewerModel.apply` already calls `renderer.reshow` when the content changes).
-- `ViewerModel` reads the folder on open (T7); T8 adds the Next/Previous commands (`Viewer.step`, then decode like `load`).
+- Manual checks M1–M7 in VERIFICATION.md (keyboard feel, large photos, full screen chrome, drop onto one of two windows, export by eye, partial edges, error wording).
+- The T8 brief `handoff-T8.md` was not found in the repo or the home folder on 2026-11-29; T8–T12 were done from PLAN.md at the owner's word. If the brief turns up, check it for anything PLAN.md lacks.
+
+## App notes (T8–T11)
+
+- Keys: arrows, "+" / "−" and Page Up / Page Down are handled in `InteractivePanoramaView.keyDown` (`KeyMapping`); "0", "[" and "]" are menu shortcuts. The view takes first responder when it joins a window, so keys work without a click. Held arrows are released when the view loses focus or the window resigns key, so none gets stuck.
+- Bare-key menu items are disabled when no viewer window is focused (open panel) and while the export save sheet is up (`isExportPanelShown`); the sheet keeps the window focused for SwiftUI. `ExportUITests` types "0]" into the name field to prove it.
+- Windows: `WindowGroup(for: WindowOpen.self)`. `WindowOpen` carries a UUID because SwiftUI brings an existing window forward for an equal value, and a window may have browsed away from the URL it opened with. A File › Open from a photo window that then fails leaves its new window empty, with the alert; the first window keeps its photo.
+- Export: `ViewerModel.export(to:scale:)` → `renderer.renderView` → `JPEGWriter` (encoded in memory, written atomically off the main thread; write errors mapped from Cocoa/POSIX codes). Refuses the open photo's own file, by path and file identity. ImageIO always writes EXIF ColorSpace and pixel size into a JPEG; nothing from the original is copied.
+- Escape leaves full screen via `cancelOperation` on the panorama view; outside full screen it is passed on.
 
 ## Renderer notes (T6)
 
@@ -69,3 +77,9 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  Test runs hung waiting for automation mode; owner approved it and runs work again.
 - 2026-11-29  T7 done: `Files/FileManagerFolderReader` (lists every entry, hidden included, with regular-file-after-links; the core filters and sorts), `ViewerModel.open` lists the folder alongside the decode. Tests: listing kinds (hidden, folder, link, broken link), core sequence from a real listing, missing folder throws, open reads neighbours, single-photo folder. Hosted app tests 122 passed, 1 skipped (the opt-in large test).
 - 2026-11-29  UI suite after T7: 4 of 5 passed; `testDragMovesTheSceneWithThePointerAndZeroResets` failed once with "Failed to look up screen 3: Failed to match screen with displayID 3" (XCUITest display lookup) and passed on rerun. Environmental; watch for it.
+- 2026-11-29  T8 done: arrow keys on a display link timed from the key-down, "+"/"−" by character, ]/[ and Page Down/Up plus Go › Next/Previous Photo, View › Show as Panorama (flat only), flat photos static (Reset View disabled). Tests: `KeyboardInputTests` (hosted, drives frames directly since XCUITest can't hold a key), `BrowsingAndOverrideTests`, `KeyboardAndBrowseUITests` (5).
+- 2026-11-29  T9 done: Escape leaves full screen; View › Show Info (⌘I) inspector (`InfoPanel`, `InfoText`); export and open alerts name the file and give the reason. Tests: `InfoTextTests`, `WindowFeaturesUITests` (3).
+- 2026-11-29  T10 done: value-based windows, File › Open → new window from a photo window, in place from an empty one; ⌘N empty. Tests: `MultipleWindowsUITests` (3).
+- 2026-11-29  T11 done: File › Export View… (⇧⌘E). Tests: `ExportTests` (7), `ExportUITests` (3).
+- 2026-11-29  Full run: core 67/67; app 171 passed, 1 skipped (19 UI tests), no flakes.
+- 2026-11-29  T12: VERIFICATION.md written (24 scenarios: 15 Pass, 9 pending manual checks M1–M7); ROADMAP matrix: phase-02 stories In progress.

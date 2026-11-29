@@ -159,6 +159,6 @@ Covers scenarios: all of US-15
 
 ### T12: Phase verification
 - [x] UI tests launch through `UITestSupport.launch()`: saved window state ignored (`-ApplePersistenceIgnoreState YES`), and a screenshot plus app state attached if no window appears (2026-11-29 flake, STATE.md)
-- [ ] Create VERIFICATION.md: for each scenario in the coverage table, the evidence (test name or manual check), the result and the date
+- [x] Create VERIFICATION.md: for each scenario in the coverage table, the evidence (test name or manual check), the result and the date
 - [ ] Manual checks for the owner (keyboard feel, large-photo smoothness and preview swap, full screen, drop onto one of two windows, export by eye)
-- [ ] Mirror results into the ROADMAP.md matrix. Stories stay "In progress" until phase-04 also passes.
+- [x] Mirror results into the ROADMAP.md matrix. Stories stay "In progress" until phase-04 also passes.

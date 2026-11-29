@@ -27,15 +27,15 @@ Status is **derived**, mirrored from each phase's VERIFICATION.md. VERIFICATION.
 | US-01 Open a photo | phase-01, phase-03 | In progress |
 | US-02 Look around by dragging | phase-01, phase-03 | In progress |
 | US-03 Zoom | phase-01, phase-03 | In progress |
-| US-04 Keyboard navigation | phase-02, phase-04 | Pending |
+| US-04 Keyboard navigation | phase-02, phase-04 | In progress |
 | US-05 Reset the view | phase-01, phase-03 | In progress |
-| US-06 Detect panoramas | phase-02, phase-04 | Pending |
-| US-07 Partial panoramas | phase-02, phase-04 | Pending |
-| US-08 Very large photos | phase-02, phase-04 | Pending |
-| US-09 Browse folder | phase-02, phase-04 | Pending |
-| US-10 Full screen | phase-02, phase-04 | Pending |
-| US-11 Photo information | phase-02, phase-04 | Pending |
-| US-12 Clear errors | phase-02, phase-04 | Pending |
+| US-06 Detect panoramas | phase-02, phase-04 | In progress |
+| US-07 Partial panoramas | phase-02, phase-04 | In progress |
+| US-08 Very large photos | phase-02, phase-04 | In progress |
+| US-09 Browse folder | phase-02, phase-04 | In progress |
+| US-10 Full screen | phase-02, phase-04 | In progress |
+| US-11 Photo information | phase-02, phase-04 | In progress |
+| US-12 Clear errors | phase-02, phase-04 | In progress |
 | US-13 Install without warnings | phase-05 | Pending |
-| US-14 Multiple windows | phase-02, phase-04 | Pending |
-| US-15 Export the view | phase-02, phase-04 | Pending |
+| US-14 Multiple windows | phase-02, phase-04 | In progress |
+| US-15 Export the view | phase-02, phase-04 | In progress |
