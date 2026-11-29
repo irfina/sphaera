@@ -3,11 +3,11 @@
 > Live progress and resume point. Update before stopping work.
 
 **Status:** T1–T6 done. T7–T12 not started.
-**Resume at:** T7 (folder reader adapter).
+**Resume at:** T7: code and tests written, **not yet run or committed** (`Viewer/Files/FileManagerFolderReader.swift`, `ViewerTests/FileManagerFolderReaderTests.swift`, `ViewerModel.open` lists the folder with `async let` while decoding). Run the hosted tests, tick T7, commit.
 
 ## Blockers
 
-None.
+- **Test runs hang (2026-11-29 ~12:45).** A UI-test run timed out "enabling automation mode" (`automationmodetool`: disabled, needs user authentication), and a retry waited 10+ minutes without starting a runner. Since then even hosted-only runs (`test-without-building -only-testing:ViewerTests`) hang before the test host launches; `AutomationModeUI` is running. Needs the owner to approve the automation-mode prompt on screen (or run `automationmodetool enable-automationmode-without-authentication` themselves), and possibly restart `testmanagerd`. Builds still succeed.
 
 ## Waiting on owner
 
