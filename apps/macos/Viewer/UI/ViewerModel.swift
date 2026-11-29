@@ -23,6 +23,18 @@ final class ViewerModel {
     /// The failed open to report, with the file name. Cleared when the alert is dismissed.
     var openFailure: OpenFailure?
 
+    /// The failed export to report, with the chosen file name (US-15).
+    var exportFailure: ExportFailure?
+    /// True while the export save panel is up: its text field must get every key, so the
+    /// bare-key menu items step aside (PLAN.md Scope notes).
+    var isExportPanelShown = false
+
+    struct ExportFailure: Identifiable, Equatable {
+        let id = UUID()
+        let fileName: String
+        let error: ExportError
+    }
+
     struct OpenFailure: Identifiable, Equatable {
         let id = UUID()
         let fileName: String
@@ -61,6 +73,27 @@ final class ViewerModel {
     func step(_ step: FolderSequence.Step) async {
         guard let request = viewer.step(step) else { return }
         await load(request)
+    }
+
+    /// File › Export View…'s suggested name: the photo's name with "-view.jpg" for its extension.
+    var suggestedExportName: String? {
+        guard let name = viewer.photo?.info.fileName else { return nil }
+        return (name as NSString).deletingPathExtension + "-view.jpg"
+    }
+
+    /// Exports exactly what the window shows (US-15): the view's size in points × `scale`
+    /// (the window's backing scale factor), from the renderer's offscreen path, so no chrome,
+    /// panels or overlays. The view is not changed. A failure is reported, never thrown.
+    func export(to url: URL, scale: Double) async {
+        do throws(ExportError) {
+            guard let photo = viewer.photo, let size = viewer.viewSize, let renderer else { throw .renderFailed }
+            let width = Int((size.width * scale).rounded())
+            let height = Int((size.height * scale).rounded())
+            guard let image = renderer.renderView(width: width, height: height) else { throw .renderFailed }
+            try await JPEGWriter.write(image, to: url, original: photo.url)
+        } catch {
+            exportFailure = ExportFailure(fileName: url.lastPathComponent, error: error)
+        }
     }
 
     /// A folder that can't be listed is never set, so the sequence is just the photo (folder.md §4).

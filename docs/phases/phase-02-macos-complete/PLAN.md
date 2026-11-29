@@ -152,10 +152,10 @@ Covers scenarios: all of US-14
 ### T11: Export the view (implements US-15)
 Covers scenarios: all of US-15
 
-- [ ] File › Export View… (⇧⌘E), disabled with no photo open; `NSSavePanel` suggesting `<name>-view.jpg`
-- [ ] Render via T6's export path at the size in Scope notes; write with `CGImageDestination` off the main thread; never to the photo's own URL
-- [ ] Write failure → alert naming the file and the reason
-- [ ] Tests: exported file's pixel size and content against an offscreen render of the same view; the original's bytes and modification date unchanged; Viewpoint unchanged; cancel writes nothing; read-only folder → error; menu item disabled when empty
+- [x] File › Export View… (⇧⌘E), disabled with no photo open; `NSSavePanel` suggesting `<name>-view.jpg`
+- [x] Render via T6's export path at the size in Scope notes; write with `CGImageDestination` off the main thread; never to the photo's own URL
+- [x] Write failure → alert naming the file and the reason
+- [x] Tests: exported file's pixel size and content against an offscreen render of the same view; the original's bytes and modification date unchanged; Viewpoint unchanged; cancel writes nothing; read-only folder → error; menu item disabled when empty
 
 ### T12: Phase verification
 - [x] UI tests launch through `UITestSupport.launch()`: saved window state ignored (`-ApplePersistenceIgnoreState YES`), and a screenshot plus app state attached if no window appears (2026-11-29 flake, STATE.md)

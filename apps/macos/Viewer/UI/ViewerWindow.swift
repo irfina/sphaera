@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 import ViewerCore
@@ -72,6 +73,17 @@ struct ViewerWindow: View {
         } message: { failure in
             Text(failure.error.message)
         }
+        .alert(
+            "“\(model.exportFailure?.fileName ?? "")” can't be saved",
+            isPresented: Binding(
+                get: { model.exportFailure != nil },
+                set: { if !$0 { model.exportFailure = nil } }),
+            presenting: model.exportFailure
+        ) { _ in
+            Button("OK") {}
+        } message: { failure in
+            Text(failure.error.message)
+        }
     }
 
     private func open(_ url: URL) {
@@ -120,10 +132,15 @@ struct ViewerCommands: Commands {
                 .keyboardShortcut("o")
                 .disabled(model == nil)
         }
+        CommandGroup(after: .saveItem) {
+            Button("Export View…") { if let model { ExportPanel.begin(for: model) } }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(model?.viewer.photo == nil || model?.isExportPanelShown == true)
+        }
         CommandGroup(after: .toolbar) {
             Button("Reset View") { model?.apply(.reset) }
                 .keyboardShortcut("0", modifiers: [])
-                .disabled(!(model?.hasPanorama ?? false))
+                .disabled(!(model?.hasPanorama ?? false) || bareKeysPaused)
             Button("Show as Panorama") { model?.apply(.showAsPanorama) }
                 .disabled(!(model?.viewer.canShowAsPanorama ?? false))
             Divider()
@@ -135,15 +152,39 @@ struct ViewerCommands: Commands {
         CommandMenu("Go") {
             Button("Next Photo") { step(.next) }
                 .keyboardShortcut("]", modifiers: [])
-                .disabled(!(model?.canStep ?? false))
+                .disabled(!(model?.canStep ?? false) || bareKeysPaused)
             Button("Previous Photo") { step(.previous) }
                 .keyboardShortcut("[", modifiers: [])
-                .disabled(!(model?.canStep ?? false))
+                .disabled(!(model?.canStep ?? false) || bareKeysPaused)
         }
     }
+
+    /// The save panel is a sheet on the focused window, so that window stays focused for
+    /// SwiftUI while its name field has the keys.
+    private var bareKeysPaused: Bool { model?.isExportPanelShown == true }
 
     private func step(_ step: FolderSequence.Step) {
         guard let model else { return }
         Task { await model.step(step) }
+    }
+}
+
+/// File › Export View…'s save panel, as a sheet on the window being exported (US-15).
+@MainActor
+enum ExportPanel {
+    static func begin(for model: ViewerModel) {
+        guard let window = NSApp.keyWindow, let name = model.suggestedExportName else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.jpeg]
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        panel.directoryURL = model.viewer.photo?.url.deletingLastPathComponent()
+        model.isExportPanelShown = true
+        panel.beginSheetModal(for: window) { response in
+            model.isExportPanelShown = false
+            guard response == .OK, let url = panel.url else { return }
+            let scale = Double(window.backingScaleFactor)
+            Task { await model.export(to: url, scale: scale) }
+        }
     }
 }
