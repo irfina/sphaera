@@ -22,3 +22,36 @@ enum InputMapping {
         1 + magnification
     }
 }
+
+/// Key events → core inputs (camera.md §7, US-09). Arrow and page keys are matched on the key
+/// code, since they type no character; zoom keys on the character typed (PLAN.md Scope notes).
+enum KeyMapping {
+    enum Action: Equatable {
+        case arrow(ArrowKey)
+        case zoom(KeyZoom)
+        case step(FolderSequence.Step)
+    }
+
+    // Carbon virtual key codes (kVK_*), which don't depend on the keyboard layout.
+    static let leftArrow: UInt16 = 123
+    static let rightArrow: UInt16 = 124
+    static let downArrow: UInt16 = 125
+    static let upArrow: UInt16 = 126
+    static let pageUp: UInt16 = 116
+    static let pageDown: UInt16 = 121
+
+    /// Nil for anything else, and for any key with ⌘, ⌃ or ⌥ held, so menu shortcuts and
+    /// system keys are left alone. Shift is allowed: some layouts need it to type "+".
+    static func action(keyCode: UInt16, characters: String?, modifiers: NSEvent.ModifierFlags) -> Action? {
+        guard modifiers.intersection([.command, .control, .option]).isEmpty else { return nil }
+        switch keyCode {
+        case leftArrow: return .arrow(.left)
+        case rightArrow: return .arrow(.right)
+        case downArrow: return .arrow(.down)
+        case upArrow: return .arrow(.up)
+        case pageDown: return .step(.next)
+        case pageUp: return .step(.previous)
+        default: return characters.flatMap(KeyZoom.init(character:)).map(Action.zoom)
+        }
+    }
+}

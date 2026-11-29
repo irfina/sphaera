@@ -34,6 +34,10 @@ final class ViewerModel {
 
     var title: String { viewer.photo?.info.fileName ?? "Sphaera" }
     var isEmpty: Bool { viewer.state == .empty }
+    /// False with no photo and for a flat photo, which is static (D2).
+    var hasPanorama: Bool { viewer.panorama != nil }
+    /// True when the shown photo's folder has another photo to step to (US-09).
+    var canStep: Bool { (viewer.sequence?.members.count ?? 0) > 1 }
     var isLoading: Bool {
         if case .loading = viewer.state { return true }
         return false
@@ -48,6 +52,13 @@ final class ViewerModel {
         async let listed: Void = readFolder(for: request)
         await load(request)
         await listed
+    }
+
+    /// Go › Next Photo / Previous Photo (US-09): the photo opens in its default view. A
+    /// failure is reported like any open and keeps the current photo (folder.md §4).
+    func step(_ step: FolderSequence.Step) async {
+        guard let request = viewer.step(step) else { return }
+        await load(request)
     }
 
     /// A folder that can't be listed is never set, so the sequence is just the photo (folder.md §4).

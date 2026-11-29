@@ -127,10 +127,10 @@ Covers scenarios: "Next and previous", "Ends of the sequence"
 ### T8: Keyboard, browsing and flat-photo input (implements US-04, US-06, US-07, US-09)
 Covers scenarios: "Arrow keys turn the view", "Keys zoom the view", "Ordinary photo" (override), "View is limited to the covered area", "Next and previous"
 
-- [ ] Arrow keys held → key intents with a display link running only while a key is down; "+" / "−" per Scope notes
-- [ ] "]" / Page Down → next, "[" / Page Up → previous, also as menu items (Go › Next Photo / Previous Photo)
-- [ ] View › Show as Panorama, enabled only for a flat photo
-- [ ] Input on flat photos per D2
+- [x] Arrow keys held → key intents with a display link running only while a key is down; "+" / "−" per Scope notes
+- [x] "]" / Page Down → next, "[" / Page Up → previous, also as menu items (Go › Next Photo / Previous Photo)
+- [x] View › Show as Panorama, enabled only for a flat photo
+- [x] Input on flat photos per D2
 - [ ] UI tests: arrow-key turn and pitch limit, "+" / "−", next / previous and wrap across a generated folder, Show as Panorama; dragging a partial panorama stops at the edge
 
 ### T9: Full screen, info panel and errors (implements US-10, US-11, US-12)

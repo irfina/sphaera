@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import ViewerCore
 
 /// The content of one window: the panorama, or the empty-state prompt (US-01).
 struct ViewerWindow: View {
@@ -92,8 +93,11 @@ extension FocusedValues {
     @Entry var viewerModel: ViewerModel?
 }
 
-/// Menu commands for the focused window: File › Open… (⌘O, US-01) and View › Reset View
-/// ("0", US-05). Double-click reset lives in `InteractivePanoramaView`.
+/// Menu commands for the focused window. Keys the menus can't carry (held arrows, "+" / "−",
+/// Page Up / Page Down, Escape) live in `InteractivePanoramaView`, as does double-click reset.
+///
+/// Bare-key items are disabled when no viewer window is focused, which is also the case while
+/// an open or save panel has focus, so they never swallow typing there.
 struct ViewerCommands: Commands {
     @FocusedValue(\.viewerModel) private var model
 
@@ -106,7 +110,23 @@ struct ViewerCommands: Commands {
         CommandGroup(after: .toolbar) {
             Button("Reset View") { model?.apply(.reset) }
                 .keyboardShortcut("0", modifiers: [])
-                .disabled(model?.isEmpty ?? true)
+                .disabled(!(model?.hasPanorama ?? false))
+            Button("Show as Panorama") { model?.apply(.showAsPanorama) }
+                .disabled(!(model?.viewer.canShowAsPanorama ?? false))
+            Divider()
         }
+        CommandMenu("Go") {
+            Button("Next Photo") { step(.next) }
+                .keyboardShortcut("]", modifiers: [])
+                .disabled(!(model?.canStep ?? false))
+            Button("Previous Photo") { step(.previous) }
+                .keyboardShortcut("[", modifiers: [])
+                .disabled(!(model?.canStep ?? false))
+        }
+    }
+
+    private func step(_ step: FolderSequence.Step) {
+        guard let model else { return }
+        Task { await model.step(step) }
     }
 }

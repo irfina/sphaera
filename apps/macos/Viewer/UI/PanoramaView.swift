@@ -26,16 +26,20 @@ struct PanoramaView: NSViewRepresentable {
     }
 }
 
-/// Turns pointer, scroll and pinch events into core intents (US-02, US-03, US-05), and ticks
-/// inertia from a display link only while the core says it is animating.
+/// Turns pointer, scroll, pinch and key events into core intents (US-02 to US-05, US-09), and
+/// ticks inertia and held arrow keys from a display link only while the core says it is animating.
 final class InteractivePanoramaView: MTKView {
     weak var model: ViewerModel?
 
     private var lastDragLocation: CGPoint?
-    private var inertiaLink: CADisplayLink?
+    private var animationLink: CADisplayLink?
     private var lastTickTime: CFTimeInterval?
+    private var resignKeyObserver: (any NSObjectProtocol)?
 
     override var acceptsFirstResponder: Bool { true }
+
+    /// A flat photo is static (D2): drag, zoom, keys and reset do nothing on it.
+    private var hasPanorama: Bool { model?.viewer.panorama != nil }
 
     /// A partial panorama is constrained to the view size (camera.md §10), so the core hears of every change.
     override func setFrameSize(_ newSize: NSSize) {
@@ -48,9 +52,9 @@ final class InteractivePanoramaView: MTKView {
     // MARK: Drag and double-click
 
     override func mouseDown(with event: NSEvent) {
-        guard let model, !model.isEmpty else { return super.mouseDown(with: event) }
         window?.makeFirstResponder(self)
-        stopInertiaLink()
+        guard let model, hasPanorama else { return super.mouseDown(with: event) }
+        stopAnimationLink()
         if event.clickCount == 2 {
             lastDragLocation = nil
             model.apply(.reset)
@@ -76,13 +80,13 @@ final class InteractivePanoramaView: MTKView {
         lastDragLocation = nil
         NSCursor.pop()
         model.apply(.dragEnded(time: event.timestamp))
-        startInertiaLinkIfNeeded(from: event.timestamp)
+        startAnimationLinkIfNeeded(from: event.timestamp)
     }
 
     // MARK: Zoom
 
     override func scrollWheel(with event: NSEvent) {
-        guard let model, !model.isEmpty else { return super.scrollWheel(with: event) }
+        guard let model, hasPanorama else { return super.scrollWheel(with: event) }
         let notches = InputMapping.wheelNotches(
             scrollingDeltaY: Double(event.scrollingDeltaY),
             hasPreciseScrollingDeltas: event.hasPreciseScrollingDeltas)
@@ -91,39 +95,104 @@ final class InteractivePanoramaView: MTKView {
     }
 
     override func magnify(with event: NSEvent) {
-        guard let model, !model.isEmpty else { return super.magnify(with: event) }
+        guard let model, hasPanorama else { return super.magnify(with: event) }
         model.apply(.pinch(scale: InputMapping.pinchScale(magnification: Double(event.magnification))))
     }
 
-    // MARK: Inertia
+    // MARK: Keys
+
+    override func keyDown(with event: NSEvent) {
+        guard let model, let action = KeyMapping.action(
+            keyCode: event.keyCode, characters: event.characters, modifiers: event.modifierFlags)
+        else { return super.keyDown(with: event) }
+        switch action {
+        case let .arrow(key):
+            // Turning is driven by time on `tick`, not by OS key repeats (camera.md §7).
+            guard !event.isARepeat else { return }
+            model.apply(.arrowKeyDown(key))
+            startAnimationLinkIfNeeded(from: event.timestamp)
+        case let .zoom(zoom):
+            model.apply(.keyZoom(zoom))
+        case let .step(step):
+            Task { await model.step(step) }
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        guard let model, case let .arrow(key)? = KeyMapping.action(
+            keyCode: event.keyCode, characters: event.characters, modifiers: event.modifierFlags)
+        else { return super.keyUp(with: event) }
+        model.apply(.arrowKeyUp(key))
+    }
+
+    /// Escape leaves full screen (US-10). macOS doesn't do this by itself; outside full screen
+    /// Escape is passed on as usual.
+    override func cancelOperation(_ sender: Any?) {
+        guard let window, window.styleMask.contains(.fullScreen) else { return super.cancelOperation(sender) }
+        window.toggleFullScreen(sender)
+    }
+
+    /// Key-up goes to whoever has focus, so a key held while focus moves elsewhere would stay
+    /// down for the core. Release them all when this view stops hearing keys.
+    private func releaseHeldKeys() {
+        guard let model else { return }
+        for key in model.viewer.heldArrowKeys { model.apply(.arrowKeyUp(key)) }
+    }
+
+    override func resignFirstResponder() -> Bool {
+        releaseHeldKeys()
+        return super.resignFirstResponder()
+    }
+
+    // MARK: Inertia and held keys
 
     /// Event timestamps and display-link timestamps share the host-time clock, so the first
-    /// tick covers exactly the time since release.
-    private func startInertiaLinkIfNeeded(from time: TimeInterval) {
-        guard model?.viewer.isAnimating == true, inertiaLink == nil else { return }
+    /// tick covers exactly the time since release or key-down.
+    private func startAnimationLinkIfNeeded(from time: TimeInterval) {
+        guard model?.viewer.isAnimating == true, animationLink == nil else { return }
         lastTickTime = time
-        let link = displayLink(target: self, selector: #selector(inertiaTick(_:)))
+        let link = displayLink(target: self, selector: #selector(animationTick(_:)))
         link.add(to: .main, forMode: .common)
-        inertiaLink = link
+        animationLink = link
     }
 
-    @objc private func inertiaTick(_ link: CADisplayLink) {
-        guard let model else { return stopInertiaLink() }
+    @objc private func animationTick(_ link: CADisplayLink) {
+        advanceAnimation(to: link.timestamp)
+    }
+
+    /// One frame at host time `time`. Internal so tests can drive frames without a display.
+    func advanceAnimation(to time: CFTimeInterval) {
+        guard let model else { return stopAnimationLink() }
         // Clamped so a stalled frame (window moved to another display, app hidden) can't jump.
-        let dt = min(max(link.timestamp - (lastTickTime ?? link.timestamp), 0), 0.1)
-        lastTickTime = link.timestamp
+        let dt = min(max(time - (lastTickTime ?? time), 0), 0.1)
+        lastTickTime = time
         model.apply(.tick(dt: dt))
-        if !model.viewer.isAnimating { stopInertiaLink() }
+        if !model.viewer.isAnimating { stopAnimationLink() }
     }
 
-    private func stopInertiaLink() {
-        inertiaLink?.invalidate()
-        inertiaLink = nil
+    /// True while frames are being ticked, for tests.
+    var isAnimationRunning: Bool { animationLink != nil }
+
+    private func stopAnimationLink() {
+        animationLink?.invalidate()
+        animationLink = nil
         lastTickTime = nil
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { stopInertiaLink() }
+        if let observer = resignKeyObserver { NotificationCenter.default.removeObserver(observer) }
+        resignKeyObserver = nil
+        guard let window else { return stopAnimationLink() }
+        resignKeyObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseHeldKeys() }
+        }
+        // Keys reach the photo without a click first (US-04).
+        DispatchQueue.main.async { [weak self, weak window] in
+            guard let self, let window, window.firstResponder === window || window.firstResponder == nil else { return }
+            window.makeFirstResponder(self)
+        }
     }
 }
