@@ -2,10 +2,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 import ViewerCore
 
-/// The content of one window: the panorama, or the empty-state prompt (US-01).
+/// The content of one window: the panorama, or the empty-state prompt (US-01). Each window
+/// owns its model, and with it its renderer and folder sequence (US-14).
 struct ViewerWindow: View {
+    /// The photo this window was opened for, if any (US-14).
+    let initialOpen: WindowOpen?
     @State private var model = ViewerModel()
     @State private var isDropTargeted = false
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ZStack {
@@ -43,9 +47,15 @@ struct ViewerWindow: View {
             isPresented: $model.isImporterPresented,
             allowedContentTypes: ImageIODecoder.supportedTypes
         ) { result in
-            if case .success(let url) = result { open(url) }
+            guard case .success(let url) = result else { return }
+            // An empty window opens in place; one showing a photo keeps it and opens a new
+            // window (US-14, PLAN.md Scope notes).
+            if model.viewer.photo == nil { open(url) } else { openWindow(value: WindowOpen(url: url)) }
         }
-        // Accept any file: an unsupported one gets a message instead of a silent refusal.
+        .task {
+            if let url = initialOpen?.url, model.viewer.photo == nil { await model.open(url) }
+        }
+        // Drop always targets this window (US-14). Accept any file: an unsupported one gets a message instead of a silent refusal.
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first(where: \.isFileURL) else { return false }
             open(url)

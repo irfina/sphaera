@@ -144,10 +144,10 @@ Covers scenarios: "Enter and leave full screen", "Show information panel", "Unsu
 ### T10: Multiple windows (implements US-14)
 Covers scenarios: all of US-14
 
-- [ ] File › Open from a window showing a photo opens a new window (`openWindow(value:)` with the URL); from an empty window, in place (Scope notes)
-- [ ] File › New Window (⌘N) opens in the empty state
-- [ ] Each window owns its `ViewerModel`, renderer and folder sequence; full screen is per window
-- [ ] UI tests: open in a new window keeps the first window's title and view; New Window is empty; drag in one window leaves the other unchanged; closing one leaves the other. Manual check for drop onto one of two windows.
+- [x] File › Open from a window showing a photo opens a new window (`openWindow(value:)` with the URL); from an empty window, in place (Scope notes)
+- [x] File › New Window (⌘N) opens in the empty state
+- [x] Each window owns its `ViewerModel`, renderer and folder sequence; full screen is per window
+- [x] UI tests: open in a new window keeps the first window's title and view; New Window is empty; drag in one window leaves the other unchanged; closing one leaves the other. Manual check for drop onto one of two windows.
 
 ### T11: Export the view (implements US-15)
 Covers scenarios: all of US-15
