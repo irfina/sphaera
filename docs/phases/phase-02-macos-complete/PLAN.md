@@ -131,7 +131,7 @@ Covers scenarios: "Arrow keys turn the view", "Keys zoom the view", "Ordinary ph
 - [x] "]" / Page Down → next, "[" / Page Up → previous, also as menu items (Go › Next Photo / Previous Photo)
 - [x] View › Show as Panorama, enabled only for a flat photo
 - [x] Input on flat photos per D2
-- [ ] UI tests: arrow-key turn and pitch limit, "+" / "−", next / previous and wrap across a generated folder, Show as Panorama; dragging a partial panorama stops at the edge
+- [x] UI tests: arrow-key turn and pitch limit, "+" / "−", next / previous and wrap across a generated folder, Show as Panorama; dragging a partial panorama stops at the edge (held arrows: hosted `KeyboardInputTests`, since XCUITest can't hold a key)
 
 ### T9: Full screen, info panel and errors (implements US-10, US-11, US-12)
 Covers scenarios: "Enter and leave full screen", "Show information panel", "Unsupported or corrupt file"

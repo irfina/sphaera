@@ -46,6 +46,44 @@ final class KeyboardAndBrowseUITests: XCTestCase {
         expectTitle("grid-2048x1024.png", after: "Go › Previous Photo")
     }
 
+    /// US-09 "Ends of the sequence", both ways: the fixtures folder starts at
+    /// aspect-2020x1000.png and ends at partial-2400x1000.jpg.
+    func testSteppingWrapsAtBothEnds() {
+        let app = UITestSupport.launch()
+        UITestSupport.open(UITestSupport.panoramas.appending(path: "aspect-2020x1000.png"), in: app)
+        app.typeKey("[", modifierFlags: [])
+        XCTAssertTrue(app.windows["partial-2400x1000.jpg"].waitForExistence(timeout: 10), "first → last")
+        app.typeKey("]", modifierFlags: [])
+        XCTAssertTrue(app.windows["aspect-2020x1000.png"].waitForExistence(timeout: 10), "last → first")
+    }
+
+    /// US-07 "View is limited to the covered area": dragging far in every direction on the
+    /// partial fixture (λ −140°…100°, φ −40°…60°) never brings the background into view at
+    /// the edge the drag uncovers.
+    func testDraggingAPartialPanoramaStopsAtItsEdges() {
+        let app = UITestSupport.launch()
+        let panorama = UITestSupport.panorama(in: UITestSupport.open(
+            UITestSupport.panoramas.appending(path: "partial-2400x1000.jpg"), in: app))
+        XCTAssertTrue(panorama.waitForExistence(timeout: 5))
+
+        // (drag from, drag to, the edge point that would show background without the clamp)
+        let cases: [(CGVector, CGVector, (x: Double, y: Double), String)] = [
+            (CGVector(dx: 0.1, dy: 0.5), CGVector(dx: 0.9, dy: 0.5), (0.02, 0.5), "left"),
+            (CGVector(dx: 0.9, dy: 0.5), CGVector(dx: 0.1, dy: 0.5), (0.98, 0.5), "right"),
+            (CGVector(dx: 0.5, dy: 0.1), CGVector(dx: 0.5, dy: 0.9), (0.5, 0.02), "top"),
+            (CGVector(dx: 0.5, dy: 0.9), CGVector(dx: 0.5, dy: 0.1), (0.5, 0.98), "bottom"),
+        ]
+        for (from, to, edge, name) in cases {
+            for _ in 0..<3 {
+                panorama.coordinate(withNormalizedOffset: from).click(
+                    forDuration: 0.1, thenDragTo: panorama.coordinate(withNormalizedOffset: to),
+                    withVelocity: .fast, thenHoldForDuration: 0.3)
+            }
+            let colour = UITestSupport.colour(of: panorama, x: edge.x, y: edge.y)
+            XCTAssertFalse(UITestSupport.isBackground(colour), "background showed at the \(name) edge: \(String(describing: colour))")
+        }
+    }
+
     /// US-06 "Ordinary photo": View › Show as Panorama is offered only for a flat photo, and
     /// Reset View isn't, since a flat photo has no view (D2).
     func testShowAsPanoramaIsEnabledOnlyForAFlatPhoto() {

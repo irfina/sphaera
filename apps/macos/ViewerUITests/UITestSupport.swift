@@ -91,6 +91,13 @@ enum UITestSupport {
         return c.r > 150 && c.g < 90 && c.b < 90
     }
 
+    /// The renderer's background, sRGB (31, 31, 31) (projection.md §10), allowing for the
+    /// screenshot's colour conversion.
+    static func isBackground(_ c: (r: Int, g: Int, b: Int)?) -> Bool {
+        guard let c else { return false }
+        return [c.r, c.g, c.b].allSatisfy { abs($0 - 31) <= 4 }
+    }
+
     /// Polls until `predicate` holds, for changes that land on the next frames.
     static func eventually(timeout: TimeInterval = 5, _ predicate: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)

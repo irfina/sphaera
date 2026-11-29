@@ -40,7 +40,7 @@ import ViewerCore
 
     // MARK: Through the view
 
-    private func makeView(opening name: String) async throws -> (ViewerModel, InteractivePanoramaView) {
+    func makeView(opening name: String) async throws -> (ViewerModel, InteractivePanoramaView) {
         let model = ViewerModel()
         await model.open(Self.panoramas.appending(path: name))
         let view = InteractivePanoramaView(frame: NSRect(x: 0, y: 0, width: 800, height: 400))
@@ -49,7 +49,7 @@ import ViewerCore
         return (model, view)
     }
 
-    private func key(_ keyCode: UInt16, _ characters: String, down: Bool = true, at time: TimeInterval,
+    func key(_ keyCode: UInt16, _ characters: String, down: Bool = true, at time: TimeInterval,
                      repeat isRepeat: Bool = false) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: time,
@@ -102,5 +102,27 @@ import ViewerCore
         #expect(model.viewer.heldArrowKeys == [.up])
         _ = view.resignFirstResponder()
         #expect(model.viewer.heldArrowKeys.isEmpty)
+    }
+}
+
+extension KeyboardInputTests {
+    /// US-04: "pitch limits from US-02 still apply" while an arrow is held.
+    @Test func holdingUpStopsAtThePitchLimit() async throws {
+        let (model, view) = try await makeView(opening: "grid-2048x1024.png")
+        view.keyDown(with: try key(KeyMapping.upArrow, "\u{F700}", at: 0))
+        for i in 1...30 { view.advanceAnimation(to: 0.1 * Double(i)) }
+        #expect(model.viewer.view?.pitch == 90)
+    }
+
+    /// US-07: held arrows stop at a partial panorama's edge, as dragging does (camera.md §10).
+    @Test func holdingAnArrowStopsAtAPartialPanoramasEdge() async throws {
+        let (model, view) = try await makeView(opening: "partial-2400x1000.jpg")
+        let before = try #require(model.viewer.view)
+        view.keyDown(with: try key(KeyMapping.leftArrow, "\u{F702}", at: 0))
+        for i in 1...60 { view.advanceAnimation(to: 0.1 * Double(i)) }
+        let stopped = try #require(model.viewer.view)
+        #expect(stopped != before)
+        view.advanceAnimation(to: 6.1)
+        #expect(model.viewer.view == stopped, "kept turning past the edge")
     }
 }
