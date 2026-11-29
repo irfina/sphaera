@@ -13,6 +13,7 @@ final class ViewerModel {
     /// Nil when this Mac has no usable Metal device; the window then says so.
     @ObservationIgnored let renderer: MetalPanoramaRenderer?
     @ObservationIgnored private let decoder = ImageIODecoder()
+    @ObservationIgnored private let folderReader: any FolderReader
     /// The newest open request, so a slow decode that finishes late doesn't reach the renderer.
     @ObservationIgnored private var latestRequest: Viewer.LoadRequest?
 
@@ -26,8 +27,9 @@ final class ViewerModel {
         let error: PhotoDecodeError
     }
 
-    init() {
+    init(folderReader: any FolderReader = FileManagerFolderReader()) {
         renderer = try? MetalPanoramaRenderer()
+        self.folderReader = folderReader
     }
 
     var title: String { viewer.photo?.info.fileName ?? "Sphaera" }
@@ -39,8 +41,20 @@ final class ViewerModel {
 
     /// File › Open and drag and drop both end here (US-01). The new photo replaces the current
     /// one in its default view; a failure keeps the current one (core invariant, US-12).
+    /// The photo's folder is listed while it decodes; it becomes the sequence for Next and
+    /// Previous only if the photo opens (US-09, folder.md §4).
     func open(_ url: URL) async {
-        await load(viewer.open(url))
+        let request = viewer.open(url)
+        async let listed: Void = readFolder(for: request)
+        await load(request)
+        await listed
+    }
+
+    /// A folder that can't be listed is never set, so the sequence is just the photo (folder.md §4).
+    private func readFolder(for request: Viewer.LoadRequest) async {
+        guard let entries = try? await folderReader.entries(in: request.url.deletingLastPathComponent())
+        else { return }
+        viewer.setFolder(entries, for: request)
     }
 
     /// Decodes `request`: a preview first for a wide photo (US-08 "Something is visible quickly"),

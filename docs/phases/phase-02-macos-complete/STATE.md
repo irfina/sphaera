@@ -2,12 +2,12 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T6 done. T7–T12 not started.
-**Resume at:** T7: code and tests written, **not yet run or committed** (`Viewer/Files/FileManagerFolderReader.swift`, `ViewerTests/FileManagerFolderReaderTests.swift`, `ViewerModel.open` lists the folder with `async let` while decoding). Run the hosted tests, tick T7, commit.
+**Status:** T1–T7 done. T8–T12 not started.
+**Resume at:** T8 (keyboard, browsing, Show as Panorama input).
 
 ## Blockers
 
-- **Test runs hang (2026-11-29 ~12:45).** A UI-test run timed out "enabling automation mode" (`automationmodetool`: disabled, needs user authentication), and a retry waited 10+ minutes without starting a runner. Since then even hosted-only runs (`test-without-building -only-testing:ViewerTests`) hang before the test host launches; `AutomationModeUI` is running. Needs the owner to approve the automation-mode prompt on screen (or run `automationmodetool enable-automationmode-without-authentication` themselves), and possibly restart `testmanagerd`. Builds still succeed.
+None. (2026-11-29: test runs hung waiting for automation mode until the owner approved it; if they hang again, check `AutomationModeUI` for a prompt first.)
 
 ## Waiting on owner
 
@@ -29,7 +29,7 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 ## Interim app code to replace
 
 - T8 wires View › Show as Panorama (`Viewer.Intent.showAsPanorama`; `ViewerModel.apply` already calls `renderer.reshow` when the content changes).
-- `ViewerModel` doesn't call `Viewer.setFolder` yet; T7 adds the reader, T8 the Next/Previous commands.
+- `ViewerModel` reads the folder on open (T7); T8 adds the Next/Previous commands (`Viewer.step`, then decode like `load`).
 
 ## Renderer notes (T6)
 
@@ -66,3 +66,5 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  T4 done: `FolderSequence` (members per folder.md §1, NFC natural sort with ASCII-only case folding and a scalar tie-break, wrapping `stepped`), `FolderEntry`, `FolderReader` port. `Viewer`: `setFolder(_:for:)` (the listing may arrive before or after the photo; one for an older open is ignored), `step(.next / .previous) -> LoadRequest?` (nil with one member). A File › Open adopts its folder only once its photo shows, so a failed open keeps the previous photo's sequence; a step moves the position before decoding, so a failed member is passed next time. Core 67/67 (all 22 folder cases); app builds.
 - 2026-11-29  T5 done: decoder reads GPano ProjectionType and crop fields, EXIF DateTimeOriginal (+ OffsetTimeOriginal when present) and TIFF Model, file size; decodes upright via ImageIO's thumbnail transform (orientation fixture matches the upright one); D3 limits checked from the header; `decodePreview` (≤ 4096 wide, nil for smaller photos) added to the `PhotoDecoder` port; `ViewerModel` shows the preview, then the full image without moving the view. Full error mapping, see Decoder notes. Tests: all 10 manifest fixtures, generated 16384 × 8192 (full + preview) and 32768 × 16384 (preview), header-declared oversize PNG/JPEG, truncated PNG/JPEG, corrupt PNG, empty, wrong extension, unreadable, folder, missing. Core 67/67; app suite passes (hosted + 5 UI tests).
 - 2026-11-29  T6 done: partial mapping and `BACKGROUND`, flat mode (interim flat-as-full removed), tiles per §8, upload off the main thread with allocation failure reported as `.notEnoughMemory` (port reshaped, PLAN deviation), `renderView` for export. Decoder now draws in strips (2 GB `CGContext` limit, see Renderer notes). Tests: 10 partial projection cases on the GPU, uniform layout, background, flat fit and letterbox, tiled vs single texture at 4 views, overlap wrap, upload failure, preview/full swap, export path, 5 new goldens; opt-in 32768 × 16384 full decode passes alone. Core 67/67; hosted app tests pass.
+- 2026-11-29  Test runs hung waiting for automation mode; owner approved it and runs work again.
+- 2026-11-29  T7 done: `Files/FileManagerFolderReader` (lists every entry, hidden included, with regular-file-after-links; the core filters and sorts), `ViewerModel.open` lists the folder alongside the decode. Tests: listing kinds (hidden, folder, link, broken link), core sequence from a real listing, missing folder throws, open reads neighbours, single-photo folder. Hosted app tests 122 passed, 1 skipped (the opt-in large test).

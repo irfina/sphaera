@@ -121,8 +121,8 @@ Covers scenarios: render side of "Ordinary photo", "Cropped panorama is placed b
 ### T7: Folder reader adapter (implements US-09)
 Covers scenarios: "Next and previous", "Ends of the sequence"
 
-- [ ] `Files/FileManagerFolderReader` implements `FolderReader` per D1, off the main thread
-- [ ] Tests with a temporary folder of generated files: ordering, unsupported and hidden files skipped, single-photo folder
+- [x] `Files/FileManagerFolderReader` implements `FolderReader` per D1, off the main thread
+- [x] Tests with a temporary folder of generated files: ordering, unsupported and hidden files skipped, single-photo folder
 
 ### T8: Keyboard, browsing and flat-photo input (implements US-04, US-06, US-07, US-09)
 Covers scenarios: "Arrow keys turn the view", "Keys zoom the view", "Ordinary photo" (override), "View is limited to the covered area", "Next and previous"
