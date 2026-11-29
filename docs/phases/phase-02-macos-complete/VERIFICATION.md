@@ -3,7 +3,7 @@
 > Decides "done" for this phase on **macOS**, against the Gherkin scenarios in USER-STORIES.md.
 > The Windows side of the same stories is verified in phase-04.
 
-**Phase result:** Not yet passed (2026-11-29). All 24 scenarios pass on the automated evidence and the owner's manual checks M1–M7. T13 (sharp poles) changed the renderer after those checks, so the owner confirms it by eye with M8 before the phase passes.
+**Phase result:** Pass (2026-11-29). All 24 scenarios pass on macOS: the automated evidence, the owner's manual checks M1–M7, and M8 for the T13 pole fix.
 
 ## Test runs
 
@@ -68,7 +68,7 @@ sips -z 16384 32768 shared/fixtures/panoramas/grid-8192x4096.png --out /tmp/grid
 | M5 | Export the view to a JPEG file | Turn and zoom somewhere distinctive, then File › Export View…. Open the JPEG in Preview beside the window: same framing, no chrome, no info panel even if it's open. Its size in Preview's Inspector is the view's size × 2 on a Retina display. | Pass | 2026-11-29 | |
 | M6 | View is limited to the covered area | On `partial-2400x1000.jpg`, drag, fling and hold the arrows towards each edge: the view stops at the photo's edge with no bounce or jump, and no background shows beyond it at the default zoom. | Pass | 2026-11-29 | |
 | M7 | Unsupported or corrupt file | Open a `.txt` renamed to `.jpg`, a half-copied photo and a folder member deleted after opening (then press "]"). Each alert names the file and its reason reads clearly. | Pass | 2026-11-29 | Owner's finding during these checks: a real drone panorama's nadir was smeared. Fixed in T13; see M8. |
-| M8 | Photo larger than the GPU texture limit (T13, after M1–M7) | Open a real full panorama with detail at the bottom (the owner's 15520 × 7760 drone photo) and look straight down, then straight up: no radial smear at the pole, as sharp as nearby areas. Drag across the pole and on the large grid copy: still smooth (M2 again, as sampling now costs more). | | | |
+| M8 | Photo larger than the GPU texture limit (T13, after M1–M7) | Open a real full panorama with detail at the bottom (the owner's 15520 × 7760 drone photo) and look straight down, then straight up: no radial smear at the pole, as sharp as nearby areas. Drag across the pole and on the large grid copy: still smooth (M2 again, as sampling now costs more). | Pass | 2026-11-29 | |
 
 ## Not verified in this phase
 

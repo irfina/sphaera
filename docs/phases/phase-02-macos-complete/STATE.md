@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T11 and T13 done. T12: every scenario passes on the automated evidence and the owner's M1–M7; M8 (the T13 pole fix, by eye) waits on the owner.
-**Resume at:** T12/T13, recording the owner's M8 result in VERIFICATION.md. If it passes, set the phase result to Pass and ask the owner before moving the phase to archive/.
+**Status:** Done. Verified on macOS 2026-11-29 (VERIFICATION.md: Pass) and archived.
+**Resume at:** Nothing; the phase is archived. phase-03-windows-foundation is next (not yet created).
 
 ## Blockers
 
@@ -28,7 +28,7 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 
 ## Waiting on owner (T12)
 
-- Manual check M8 in VERIFICATION.md: the T13 pole fix on a real panorama, and smoothness again. (M1–M7 passed 2026-11-29.)
+- Nothing. M1–M8 passed 2026-11-29.
 - The T8 brief `handoff-T8.md` was not found in the repo or the home folder on 2026-11-29; T8–T12 were done from PLAN.md at the owner's word. If the brief turns up, check it for anything PLAN.md lacks.
 
 ## App notes (T8–T11)
@@ -87,3 +87,4 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  Owner: M1–M7 pass. Finding: a real drone panorama's nadir was a blurred radial smear.
 - 2026-11-29  T13 done: projection.md §5 "Poles" (anisotropic sampling, u gradient shortened); `PoleSamplingTests`; 7 goldens re-recorded and reviewed. M8 added for the owner.
 - 2026-11-29  Full run after T13: core 67/67; app hosted 154 passed, 1 skipped; UI 19/19 (rerun after the runner hung once before connecting). Golden manifest was never committed (owner's global gitignore lists manifest.json); `.gitignore` now re-includes fixture manifests.
+- 2026-11-29  Owner: M8 passes. Phase verified on macOS; moved to docs/phases/archive/ at the owner's request.

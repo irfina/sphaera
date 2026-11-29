@@ -169,5 +169,5 @@ Owner's finding during the manual checks (2026-11-29): looking straight down on 
 - [x] Metal: `maxAnisotropy` on all three samplers; the gradient shortening in `panoramaFragment`, after the seam fix
 - [x] Tests: `PoleSamplingTests` (straight down and straight up against an 8 × 8 supersampled CPU render: detail 85–120% of the reference, mean error < 2/255; before the fix 65–67% and 4.6–5.0)
 - [x] Re-record goldens: nadir, zenith, band-bottom, partial-edges, seam-minified, tiled-minified, yaw90-wide (sharper caps and oblique labels; reviewed by eye). The other five are unchanged.
-- [ ] Owner: M8 in VERIFICATION.md
+- [x] Owner: M8 in VERIFICATION.md
 
