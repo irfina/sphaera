@@ -20,7 +20,7 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 | US-06 | Ordinary photo | T1, T3, T6, T8 |
 | US-07 | Cropped panorama is placed by its metadata | T1, T3, T5, T6 |
 | US-07 | View is limited to the covered area | T1, T3, T8 |
-| US-08 | Photo larger than the GPU texture limit | T1, T5, T6 |
+| US-08 | Photo larger than the GPU texture limit | T1, T5, T6, T13 |
 | US-08 | Something is visible quickly | T1, T3, T5, T6, T8 |
 | US-09 | Next and previous | T1, T4, T7, T8 |
 | US-09 | Ends of the sequence | T1, T4, T7 |
@@ -160,5 +160,14 @@ Covers scenarios: all of US-15
 ### T12: Phase verification
 - [x] UI tests launch through `UITestSupport.launch()`: saved window state ignored (`-ApplePersistenceIgnoreState YES`), and a screenshot plus app state attached if no window appears (2026-11-29 flake, STATE.md)
 - [x] Create VERIFICATION.md: for each scenario in the coverage table, the evidence (test name or manual check), the result and the date
-- [ ] Manual checks for the owner (keyboard feel, large-photo smoothness and preview swap, full screen, drop onto one of two windows, export by eye)
+- [x] Manual checks for the owner (keyboard feel, large-photo smoothness and preview swap, full screen, drop onto one of two windows, export by eye)
 - [x] Mirror results into the ROADMAP.md matrix. Stories stay "In progress" until phase-04 also passes.
+
+### T13: Sharp poles (implements US-08)
+Owner's finding during the manual checks (2026-11-29): looking straight down on a real 15520 × 7760 drone panorama, the nadir was a blurred radial smear; the photo itself is sharp there. Near a pole one screen pixel spans thousands of texels along u but a few along v, and the sampler picked one mip level from the longer axis.
+- [x] projection.md §5 "Poles": anisotropic filtering (`POLE_ANISOTROPY` = 16) and the u gradient shortened to at most 16 × the v footprint (replaces "no special case is needed")
+- [x] Metal: `maxAnisotropy` on all three samplers; the gradient shortening in `panoramaFragment`, after the seam fix
+- [x] Tests: `PoleSamplingTests` (straight down and straight up against an 8 × 8 supersampled CPU render: detail 85–120% of the reference, mean error < 2/255; before the fix 65–67% and 4.6–5.0)
+- [x] Re-record goldens: nadir, zenith, band-bottom, partial-edges, seam-minified, tiled-minified, yaw90-wide (sharper caps and oblique labels; reviewed by eye). The other five are unchanged.
+- [ ] Owner: M8 in VERIFICATION.md
+

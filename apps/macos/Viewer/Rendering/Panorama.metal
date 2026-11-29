@@ -23,6 +23,8 @@ struct PanoramaUniforms {
 constant uint MODE_FLAT = 1;
 // Must match `MetalPanoramaRenderer.maxTiles`.
 constant uint MAX_TILES = 16;
+// §5 POLE_ANISOTROPY. Must match `MetalPanoramaRenderer.poleAnisotropy`.
+constant float POLE_ANISOTROPY = 16;
 
 struct Projected {
     float longitude;  // radians, [−π, π]
@@ -132,6 +134,14 @@ fragment half4 panoramaFragment(VertexOut in [[stage_in]],
             du = duShifted;
         }
         float2 dv = float2(dfdx(uv.y), dfdy(uv.y));
+        // §5 poles: near the zenith and nadir u changes far faster than v. Shorten the u
+        // footprint to POLE_ANISOTROPY × the v footprint, so the anisotropic sampler picks the
+        // mip level from v instead of blurring the cap.
+        float su = length(du) * p.imageSize.x;
+        float sv = length(dv) * p.imageSize.y;
+        if (su > POLE_ANISOTROPY * sv) {
+            du *= POLE_ANISOTROPY * sv / su;
+        }
         dx = float2(du.x, dv.x);
         dy = float2(du.y, dv.y);
     }

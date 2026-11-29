@@ -83,7 +83,11 @@ vfov = 2 · atan( tan(fov / 2) · h / w )
 - Pass yaw, pitch, `tanH` and `tanV` as uniforms. Compute the basis in the shader or on the CPU, but always with the formulas in §3.
 - Sampling: linear filtering with mipmaps, **repeat** address mode on u and **clamp** on v.
 - **Seam at λ = ±180° (US-02 "Yaw wraps around"):** u jumps from ~1 to ~0 between neighbouring pixels. Mipmapped sampling then picks the smallest mip level and draws a visible line. Required fix: compute screen-space derivatives for both `u` and `u' = fract(u + 0.5) − 0.5`, keep the pair with the smaller magnitude, and sample with **explicit gradients** (`sample(…, gradient2d(…))` in MSL, `SampleGrad` in HLSL).
-- Poles: no special case is needed. Some pinching at the zenith and nadir is inherent to equirectangular images and is not a defect.
+- **Poles (US-08 "look sharp"):** near the zenith and nadir one screen pixel spans many texels along u but few along v. A sampler that picks one mip level from the longer axis blurs the whole cap into a radial smear. Required fix, after the seam fix:
+  - Sample with **anisotropic filtering**, maximum anisotropy `POLE_ANISOTROPY = 16`.
+  - Shorten the u gradient so its footprint is at most `POLE_ANISOTROPY` times the v footprint. With `s_u = |(∂u/∂x, ∂u/∂y)| · W` and `s_v = |(∂v/∂x, ∂v/∂y)| · H` (texels; W × H the photo's pixel size), when `s_u > POLE_ANISOTROPY · s_v` multiply ∂u/∂x and ∂u/∂y by `POLE_ANISOTROPY · s_v / s_u`.
+  - The shortening only acts within a few dozen pixels of a pole. There, neighbouring texels along u show almost the same point of the scene, so filtering fewer of them doesn't alias. The mip level then follows v, as it does everywhere else.
+  - The pinching of the photo's own content at the poles remains: that is inherent to equirectangular images and is not a defect.
 
 ## 6. Partial panoramas (US-07)
 

@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T11 done. T12: VERIFICATION.md written; every scenario's automated evidence passes; manual checks M1–M7 wait on the owner.
-**Resume at:** T12, recording the owner's results for M1–M7 in VERIFICATION.md. If all pass, set the phase result to Pass and ask the owner before moving the phase to archive/.
+**Status:** T1–T11 and T13 done. T12: every scenario passes on the automated evidence and the owner's M1–M7; M8 (the T13 pole fix, by eye) waits on the owner.
+**Resume at:** T12/T13, recording the owner's M8 result in VERIFICATION.md. If it passes, set the phase result to Pass and ask the owner before moving the phase to archive/.
 
 ## Blockers
 
@@ -28,7 +28,7 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 
 ## Waiting on owner (T12)
 
-- Manual checks M1–M7 in VERIFICATION.md (keyboard feel, large photos, full screen chrome, drop onto one of two windows, export by eye, partial edges, error wording).
+- Manual check M8 in VERIFICATION.md: the T13 pole fix on a real panorama, and smoothness again. (M1–M7 passed 2026-11-29.)
 - The T8 brief `handoff-T8.md` was not found in the repo or the home folder on 2026-11-29; T8–T12 were done from PLAN.md at the owner's word. If the brief turns up, check it for anything PLAN.md lacks.
 
 ## App notes (T8–T11)
@@ -44,6 +44,7 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - One fragment shader for every content: `mode` 0 projects (§1–§6, crop in radians; the whole sphere for `full`), `mode` 1 fits a flat photo (§9). Outside the crop or the fitted rect: `BACKGROUND`, passed as linear light so the sRGB target writes 31.
 - The §5 seam fix now applies to the crop's wrap point too, so a partial panorama's gap edge doesn't pick the smallest mip.
 - Tiles: separate textures bound as `array<texture2d<half>, 16>`; `TextureUploader` copies the interior straight from the decoded buffer and only the overlap strips through a staging buffer. 32768 × 16384 on a 16384 GPU is 3 × 2 tiles. Tiles stop at mip level 4 (§8), so near the poles a tiled render keeps finer lines than a single texture; the tiled-vs-single test keeps away from the poles.
+- **Poles (T13):** the sampler picked the mip level from the u footprint, which near a pole is thousands of texels per pixel, so the cap blurred to a radial smear (the old nadir/zenith goldens show it). Now anisotropic (16) with the u gradient shortened to ≤ 16 × the v footprint (projection.md §5). Checked on the owner's drone photo with a throwaway test (not committed: the photo is theirs). `PoleSamplingTests` compares against an 8 × 8 supersampled CPU render; a plain full-resolution reference rewards aliasing, so don't use one.
 - Upload waits for mip generation and checks the command buffer, so a GPU allocation failure is `.notEnoughMemory`, not black.
 - **Decoder fix found here:** a `CGContext` of 2 GB or more draws nothing without an error, and 32768 × 16384 RGBA is exactly 2 GB, so the T5 decoder returned an all-zero image at the D3 maximum. It now draws in strips of ≤ 1 GB, and rejects an opaque image still at alpha 0 after drawing (ImageIO also fails silently under memory pressure) as `.notEnoughMemory`.
 - The full 32768 × 16384 decode-and-draw test peaks near 5 GB and gets the test host killed beside the rest of the suite on this 16 GB Mac, so it is opt-in: `TEST_RUNNER_SPHAERA_LARGE_TESTS=1 xcodebuild … test-without-building "-only-testing:ViewerTests/RendererContentTests/the32768x16384PhotoDecodesAndDrawsTiled()"`. Passed 2026-11-29. Swift Testing names need the `()` in `-only-testing`; without it nothing runs and the run still "succeeds".
@@ -83,3 +84,6 @@ Spec choices made in T1 where the stories leave room. Each is reversible before 
 - 2026-11-29  T11 done: File › Export View… (⇧⌘E). Tests: `ExportTests` (7), `ExportUITests` (3).
 - 2026-11-29  Full run: core 67/67; app 171 passed, 1 skipped (19 UI tests), no flakes.
 - 2026-11-29  T12: VERIFICATION.md written (24 scenarios: 15 Pass, 9 pending manual checks M1–M7); ROADMAP matrix: phase-02 stories In progress.
+- 2026-11-29  Owner: M1–M7 pass. Finding: a real drone panorama's nadir was a blurred radial smear.
+- 2026-11-29  T13 done: projection.md §5 "Poles" (anisotropic sampling, u gradient shortened); `PoleSamplingTests`; 7 goldens re-recorded and reviewed. M8 added for the owner.
+- 2026-11-29  Full run after T13: core 67/67; app hosted 154 passed, 1 skipped; UI 19/19 (rerun after the runner hung once before connecting). Golden manifest was never committed (owner's global gitignore lists manifest.json); `.gitignore` now re-includes fixture manifests.

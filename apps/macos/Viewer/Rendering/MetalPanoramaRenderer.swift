@@ -67,6 +67,8 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
     static let colorPixelFormat: MTLPixelFormat = .bgra8Unorm_srgb
     /// Must match `MAX_TILES` in Panorama.metal.
     static let maxTiles = 16
+    /// projection.md §5 `POLE_ANISOTROPY`. Must match `POLE_ANISOTROPY` in Panorama.metal.
+    static let poleAnisotropy = 16
     /// projection.md §10 `BACKGROUND`, sRGB (31, 31, 31).
     nonisolated static let backgroundSRGB: UInt8 = 31
     /// The same colour in linear light, which the sRGB target encodes back to 31.
@@ -138,6 +140,7 @@ final class MetalPanoramaRenderer: PanoramaRenderer {
             s.sAddressMode = wrapU ? .repeat : .clampToEdge
             s.tAddressMode = .clampToEdge
             s.lodMaxClamp = maxLevel
+            s.maxAnisotropy = MetalPanoramaRenderer.poleAnisotropy  // §5 poles
             guard let sampler = device.makeSamplerState(descriptor: s) else { throw .setupFailed("sampler") }
             return sampler
         }
