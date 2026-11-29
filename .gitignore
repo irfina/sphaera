@@ -14,3 +14,6 @@ obj/
 .vs/
 *.user
 AppPackages/
+
+# Fixture manifests are test data; keep them even where a global ignore lists manifest.json
+!shared/fixtures/**/manifest.json

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "spec": "shared/spec/projection.md",
+  "description": "Reference renders of the synthetic panoramas at fixed views. The seam views are slightly off yaw 180 on purpose: at exactly 180 the seam falls between 2×2 pixel quads, where it cannot show the mip seam bug. Each renderer draws every case at the given size (pixels, fov horizontal) and compares with the PNG. Recorded by the macOS renderer (phase-01 T6, phase-02 T6; the pole and oblique views re-recorded in phase-02 T13 for projection.md §5 \"Poles\") and reviewed by eye before committing. Each photo is shown as detection.md detects it: partial panoramas use their crop (projection.md §6) and flat photos ignore the view (§9). maxTextureSize, when present, is the T of projection.md §8, lowered so the photo is split into tiles; the render must match the untiled one within the tolerance.",
+  "size": { "width": 640, "height": 360 },
+  "tolerance": {
+    "channel": 8,
+    "maxFailingFraction": 0.002,
+    "note": "A pixel fails if any of R, G, B differs by more than `channel` (of 255). A render passes if at most `maxFailingFraction` of its pixels fail, which allows small filtering differences between GPUs along glyph and line edges."
+  },
+  "cases": [
+    { "name": "default view", "file": "default.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 0, "pitch": 0, "fov": 75 } },
+    { "name": "seam near the centre", "file": "seam.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 180.12, "pitch": 0, "fov": 75 } },
+    { "name": "yaw 90, widest", "file": "yaw90-wide.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 90, "pitch": 0, "fov": 110 } },
+    { "name": "straight up", "file": "zenith.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 0, "pitch": 90, "fov": 90 } },
+    { "name": "straight down, yaw 45", "file": "nadir.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 45, "pitch": -90, "fov": 90 } },
+    { "name": "zoomed in, tilted up", "file": "yaw270-zoomed.png", "panorama": "grid-2048x1024.png", "view": { "yaw": 270, "pitch": 20, "fov": 30 } },
+    { "name": "seam, minified, tilted down", "file": "seam-minified.png", "panorama": "grid-8192x4096.png", "view": { "yaw": 181, "pitch": -30, "fov": 110 } },
+    { "name": "partial: right and top edges of the crop", "file": "partial-edges.png", "panorama": "partial-2400x1000.jpg", "view": { "yaw": 90, "pitch": 30, "fov": 110 } },
+    { "name": "band: bottom edge, across the seam", "file": "band-bottom.png", "panorama": "band-4096x1024.jpg", "view": { "yaw": 180, "pitch": -30, "fov": 90 } },
+    { "name": "flat photo, fitted", "file": "flat-fitted.png", "panorama": "flat-1600x1200.png", "view": { "yaw": 0, "pitch": 0, "fov": 75 } },
+    { "name": "tiled: across a tile edge, zoomed in", "file": "tiled-edge.png", "panorama": "grid-8192x4096.png", "maxTextureSize": 2048, "view": { "yaw": 268.6, "pitch": 1.4, "fov": 30 } },
+    { "name": "tiled: tile corner, minified", "file": "tiled-minified.png", "panorama": "grid-8192x4096.png", "maxTextureSize": 2048, "view": { "yaw": 268.6, "pitch": 1.4, "fov": 110 } }
+  ]
+}
