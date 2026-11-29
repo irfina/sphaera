@@ -18,6 +18,8 @@ final class ViewerModel {
     @ObservationIgnored private var latestRequest: Viewer.LoadRequest?
 
     var isImporterPresented = false
+    /// View › Show Info (US-11). Per window; stays open while browsing.
+    var isInfoShown = false
     /// The failed open to report, with the file name. Cleared when the alert is dismissed.
     var openFailure: OpenFailure?
 
@@ -136,7 +138,8 @@ final class ViewerModel {
 }
 
 extension PhotoDecodeError {
-    /// Plain wording for phase-01. US-12 (phase-02) owns the full error experience.
+    /// Why the file couldn't be opened (US-12), in words that say what the user can do about it.
+    /// The alert's title names the file.
     var message: String {
         switch self {
         case .damaged:

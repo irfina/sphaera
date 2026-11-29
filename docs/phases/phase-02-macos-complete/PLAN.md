@@ -136,10 +136,10 @@ Covers scenarios: "Arrow keys turn the view", "Keys zoom the view", "Ordinary ph
 ### T9: Full screen, info panel and errors (implements US-10, US-11, US-12)
 Covers scenarios: "Enter and leave full screen", "Show information panel", "Unsupported or corrupt file"
 
-- [ ] View › Enter Full Screen (⌃⌘F, the system item) and Escape to leave; the Viewpoint is untouched across the transition, even as the view resizes
-- [ ] View › Show Info: a panel (inspector or HUD) with file name, pixel size, file size, capture date and camera model when present, and the shown-as kind; updates when browsing
-- [ ] Error alert names the file and gives the reason per `PhotoDecodeError`; the previous photo stays shown. Replaces phase-01's plain alert.
-- [ ] UI tests for each; manual check for full screen (XCUITest can't reliably assert "no app chrome")
+- [x] View › Enter Full Screen (⌃⌘F, the system item) and Escape to leave; the Viewpoint is untouched across the transition, even as the view resizes
+- [x] View › Show Info: a panel (inspector or HUD) with file name, pixel size, file size, capture date and camera model when present, and the shown-as kind; updates when browsing
+- [x] Error alert names the file and gives the reason per `PhotoDecodeError`; the previous photo stays shown. Replaces phase-01's plain alert.
+- [x] UI tests for each; manual check for full screen (XCUITest can't reliably assert "no app chrome")
 
 ### T10: Multiple windows (implements US-14)
 Covers scenarios: all of US-14

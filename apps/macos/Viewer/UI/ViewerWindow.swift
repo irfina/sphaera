@@ -34,6 +34,9 @@ struct ViewerWindow: View {
             }
         }
         .frame(minWidth: 640, minHeight: 400)
+        .inspector(isPresented: $model.isInfoShown) {
+            InfoPanel(model: model)
+        }
         .navigationTitle(model.title)
         .focusedSceneValue(\.viewerModel, model)
         .fileImporter(
@@ -113,6 +116,10 @@ struct ViewerCommands: Commands {
                 .disabled(!(model?.hasPanorama ?? false))
             Button("Show as Panorama") { model?.apply(.showAsPanorama) }
                 .disabled(!(model?.viewer.canShowAsPanorama ?? false))
+            Divider()
+            Button(model?.isInfoShown == true ? "Hide Info" : "Show Info") { model?.isInfoShown.toggle() }
+                .keyboardShortcut("i")
+                .disabled(model?.isEmpty ?? true)
             Divider()
         }
         CommandMenu("Go") {
