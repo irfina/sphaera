@@ -38,12 +38,39 @@ enum FileIntegrity {
         }
     }
 
-    /// Starts with SOI and, ignoring trailing zero padding that some cameras add, ends with EOI.
+    /// Starts with SOI and the main image's scan data reaches an EOI. Bytes after that EOI are
+    /// ignored: cameras append zero padding, and DJI drones append a second JPEG and more data.
+    /// The segment walk skips APPn segments, so an EXIF thumbnail's EOI doesn't count.
     static func isIntactJPEG(_ data: Data) -> Bool {
-        guard data.count >= 4, data[data.startIndex] == 0xFF, data[data.startIndex + 1] == 0xD8 else { return false }
-        var end = data.endIndex
-        while end > data.startIndex + 2, data[end - 1] == 0x00 { end -= 1 }
-        return data[end - 2] == 0xFF && data[end - 1] == 0xD9
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
+            let b = raw.bindMemory(to: UInt8.self)
+            guard b.count >= 4, b[0] == 0xFF, b[1] == 0xD8 else { return false }
+            // Walk the marker segments up to the first SOS.
+            var i = 2
+            while true {
+                guard i + 4 <= b.count, b[i] == 0xFF else { return false }
+                let marker = b[i + 1]
+                if marker == 0xFF { i += 1; continue }                       // fill byte
+                if (0xD0...0xD7).contains(marker) || marker == 0x01 { i += 2; continue }
+                if marker == 0xD8 || marker == 0xD9 { return false }          // no image before
+                let length = Int(b[i + 2]) << 8 | Int(b[i + 3])
+                guard length >= 2 else { return false }
+                i += 2 + length
+                if marker == 0xDA { break }
+            }
+            // Scan data stuffs every 0xFF data byte as FF 00, so the first FF D9 ends the image;
+            // progressive scans' own markers (DHT, SOS, RSTn) are never D9. An SOI first means
+            // the main image was cut short.
+            let base = b.baseAddress!
+            while i + 1 < b.count {
+                guard let hit = memchr(base + i, 0xFF, b.count - i - 1) else { return false }
+                i = base.distance(to: hit.assumingMemoryBound(to: UInt8.self))
+                if b[i + 1] == 0xD9 { return true }
+                if b[i + 1] == 0xD8 { return false }                          // next file, no EOI
+                i += 1
+            }
+            return false
+        }
     }
 }
 

@@ -260,6 +260,23 @@ import ViewerCore
         }
     }
 
+    /// DJI drones append a second JPEG and more data after the photo's EOI; the photo still opens.
+    @Test func opensAJPEGWithDataAfterItsEnd() async throws {
+        let jpeg = try Data(contentsOf: Self.panoramas.appending(path: "gpano-heading-2048x1024.jpg"))
+        let url = FileManager.default.temporaryDirectory.appending(path: "sphaera-trailer-\(UUID()).jpg")
+        try (jpeg + jpeg + Data([0x00, 0x9C, 0x40, 0x9B, 0x80, 0x9C])).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let decoded = try await ImageIODecoder().decode(url)
+        #expect(decoded.photo.info.pixelWidth == 2048)
+    }
+
+    /// A cut-short photo stays damaged even when a whole JPEG follows it.
+    @Test func rejectsATruncatedJPEGFollowedByAnotherAsDamaged() async throws {
+        let jpeg = try Data(contentsOf: Self.panoramas.appending(path: "gpano-heading-2048x1024.jpg"))
+        #expect(!FileIntegrity.isIntactJPEG(jpeg.prefix(jpeg.count / 2) + jpeg))
+        #expect(FileIntegrity.isIntactJPEG(jpeg + Data(repeating: 0, count: 64)))
+    }
+
     @Test func rejectsCorruptPNGDataAsDamaged() async throws {
         var data = try Data(contentsOf: Self.panoramas.appending(path: "grid-2048x1024.png"))
         // Overwrite the middle of the compressed pixels; the header stays valid.
