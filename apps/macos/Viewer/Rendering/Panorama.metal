@@ -23,10 +23,10 @@ struct PanoramaUniforms {
 constant uint MODE_FLAT = 1;
 // Must match `MetalPanoramaRenderer.maxTiles`.
 constant uint MAX_TILES = 16;
-// §5 POLE_ANISOTROPY. Must match `MetalPanoramaRenderer.poleAnisotropy`.
-constant float POLE_ANISOTROPY = 16;
-
+// §5 POLE_SAMPLES.
+constant int POLE_SAMPLES = 16;
 struct Projected {
+    float3 ray;       // §4, unit length
     float longitude;  // radians, [−π, π]
     float latitude;   // radians, [−π/2, π/2]
     float2 uv;        // §1, top-left origin
@@ -44,6 +44,7 @@ static Projected project(float2 ndc, constant PanoramaUniforms &p) {
     float3 ray = normalize(f + ndc.x * p.tanH * r + ndc.y * p.tanV * u);
 
     Projected out;
+    out.ray = ray;
     out.longitude = precise::atan2(ray.x, -ray.z);
     out.latitude = precise::asin(clamp(ray.y, -1.0f, 1.0f));
     out.uv = float2(fract(0.5f + out.longitude / (2 * M_PI_F)),
@@ -53,7 +54,6 @@ static Projected project(float2 ndc, constant PanoramaUniforms &p) {
 
 struct CropMapped {
     float2 uv;        // §6 (u_c, v_c) in the photo
-    float uShifted;   // u_c measured from half a turn away, for the §5 seam fix
     bool inside;
 };
 
@@ -62,10 +62,8 @@ static CropMapped cropMap(float longitude, float latitude, constant PanoramaUnif
     const float turn = 2 * M_PI_F;
     float offset = longitude - p.crop.x;
     offset -= turn * floor(offset / turn);                      // [0, 2π)
-    float shifted = offset - turn * floor(offset / turn + 0.5f); // [−π, π)
     CropMapped out;
     out.uv = float2(offset / p.crop.y, (p.crop.z - latitude) / p.crop.w);
-    out.uShifted = shifted / p.crop.y;
     out.inside = out.uv.x <= 1 && out.uv.y >= 0 && out.uv.y <= 1;
     return out;
 }
@@ -107,6 +105,8 @@ fragment half4 panoramaFragment(VertexOut in [[stage_in]],
                                 sampler tileSampler [[sampler(2)]]) {
     float2 uv;
     float2 dx, dy;
+    int samples = 1;     // §5 pole samples, one per equal share of `spread` along u
+    float spread = 0;
     bool inside;
     // `mode` is uniform, so the derivatives below are taken in uniform control flow.
     if (p.mode == MODE_FLAT) {
@@ -125,32 +125,39 @@ fragment half4 panoramaFragment(VertexOut in [[stage_in]],
         CropMapped mapped = cropMap(projected.longitude, projected.latitude, p);
         uv = mapped.uv;
         inside = mapped.inside;
-        // §5 seam fix: u jumps by a whole span where the longitude offset wraps (the seam of
-        // a full panorama, or the gap edge of a partial one). Keep whichever of u and u
-        // measured half a turn away changes less, so those pixels don't pick the smallest mip.
-        float2 du = float2(dfdx(uv.x), dfdy(uv.x));
-        float2 duShifted = float2(dfdx(mapped.uShifted), dfdy(mapped.uShifted));
-        if (dot(duShifted, duShifted) < dot(du, du)) {
-            du = duShifted;
-        }
-        float2 dv = float2(dfdx(uv.y), dfdy(uv.y));
-        // §5 poles: near the zenith and nadir u changes far faster than v. Shorten the u
-        // footprint to POLE_ANISOTROPY × the v footprint, so the anisotropic sampler picks the
-        // mip level from v instead of blurring the cap.
-        float su = length(du) * p.imageSize.x;
-        float sv = length(dv) * p.imageSize.y;
-        if (su > POLE_ANISOTROPY * sv) {
-            du *= POLE_ANISOTROPY * sv / su;
-        }
-        dx = float2(du.x, dv.x);
-        dy = float2(du.y, dv.y);
+        // §5 sampling gradients: the ray's screen-space change in the east/north frame, not
+        // dfdx(uv), which jumps at the seam and blows up near the poles. Each sample's eastward
+        // density stops at max(ρ_u, ρ_v), so its mip level follows the photo's resolution.
+        float lon = projected.longitude, lat = projected.latitude;
+        float3 east = float3(cos(lon), 0, sin(lon));
+        float3 north = float3(-sin(lat) * sin(lon), cos(lat), sin(lat) * cos(lon));
+        float3 rx = dfdx(projected.ray), ry = dfdy(projected.ray);
+        float rhoU = p.imageSize.x / p.crop.y;
+        float rhoV = p.imageSize.y / p.crop.w;
+        float rhoT = rhoU / max(cos(lat), 1e-5f);
+        float rhoE = rhoU / max(cos(lat), rhoU / max(rhoU, rhoV));
+        // §5 pole samples: eastwards the pixel covers rhoT / rhoE times what one sample may.
+        // Each sample filters its own share of the pixel, never at more than rhoE.
+        samples = min(int(ceil(rhoT / rhoE - 0.01f)), POLE_SAMPLES);
+        float rhoS = min(rhoT / float(samples), rhoE);
+        float eastScale = rhoS / p.imageSize.x, northScale = -rhoV / p.imageSize.y;
+        dx = float2(dot(rx, east) * eastScale, dot(rx, north) * northScale);
+        dy = float2(dot(ry, east) * eastScale, dot(ry, north) * northScale);
+        spread = (abs(dot(rx, east)) + abs(dot(ry, east))) * rhoT / p.imageSize.x;
     }
     if (!inside) {
         return half4(half3(p.background.rgb), 1);  // §6, §9: no blending at the edge
     }
     sampler single = p.wraps != 0 ? wrapSampler : clampSampler;
-    half4 colour = sampleImage(uv, dx, dy, p, tiles, single, tileSampler);
-    return half4(colour.rgb, 1);
+    if (samples <= 1) {
+        return half4(sampleImage(uv, dx, dy, p, tiles, single, tileSampler).rgb, 1);
+    }
+    float3 sum = 0;
+    for (int i = 0; i < samples; i++) {
+        float2 at = float2(uv.x + spread * ((float(i) + 0.5f) / float(samples) - 0.5f), uv.y);
+        sum += float3(sampleImage(at, dx, dy, p, tiles, single, tileSampler).rgb);
+    }
+    return half4(half3(sum / float(samples)), 1);
 }
 
 // Test hook: evaluates the projection at given NDC points, so projection.json can be checked

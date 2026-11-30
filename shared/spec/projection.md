@@ -82,11 +82,31 @@ vfov = 2 · atan( tan(fov / 2) · h / w )
 - Draw a single full-screen triangle. The fragment shader evaluates §4 for each pixel. There is no sphere mesh.
 - Pass yaw, pitch, `tanH` and `tanV` as uniforms. Compute the basis in the shader or on the CPU, but always with the formulas in §3.
 - Sampling: linear filtering with mipmaps, **repeat** address mode on u and **clamp** on v.
-- **Seam at λ = ±180° (US-02 "Yaw wraps around"):** u jumps from ~1 to ~0 between neighbouring pixels. Mipmapped sampling then picks the smallest mip level and draws a visible line. Required fix: compute screen-space derivatives for both `u` and `u' = fract(u + 0.5) − 0.5`, keep the pair with the smaller magnitude, and sample with **explicit gradients** (`sample(…, gradient2d(…))` in MSL, `SampleGrad` in HLSL).
-- **Poles (US-08 "look sharp"):** near the zenith and nadir one screen pixel spans many texels along u but few along v. A sampler that picks one mip level from the longer axis blurs the whole cap into a radial smear. Required fix, after the seam fix:
-  - Sample with **anisotropic filtering**, maximum anisotropy `POLE_ANISOTROPY = 16`.
-  - Shorten the u gradient so its footprint is at most `POLE_ANISOTROPY` times the v footprint. With `s_u = |(∂u/∂x, ∂u/∂y)| · W` and `s_v = |(∂v/∂x, ∂v/∂y)| · H` (texels; W × H the photo's pixel size), when `s_u > POLE_ANISOTROPY · s_v` multiply ∂u/∂x and ∂u/∂y by `POLE_ANISOTROPY · s_v / s_u`.
-  - The shortening only acts within a few dozen pixels of a pole. There, neighbouring texels along u show almost the same point of the scene, so filtering fewer of them doesn't alias. The mip level then follows v, as it does everywhere else.
+- **Sampling gradients (US-02 "Yaw wraps around", US-08 "look sharp"):** never let the sampler take screen-space derivatives of u and v. u jumps by a whole span at the seam (λ = ±180°), which picks the smallest mip level and draws a line. Near the zenith and nadir u changes far faster than the scene does: a sampler fed that footprint smears the cap radially, and one fed a shortened footprint aliases thin lines. Instead, take the screen-space derivatives of the unit ray **d** from §4 and measure them in the east/north frame at (λ, φ), then average N samples spread along u:
+
+  ```
+  east  = ( cos λ, 0, sin λ )
+  north = ( −sin φ · sin λ, cos φ, sin φ · cos λ )
+
+  ρ_u = W / lonSpan                                   texels per radian along u at the equator
+  ρ_v = H / latSpan                                   texels per radian along v
+  ρ_t = ρ_u / max(cos φ, 10⁻⁵)                        texels per radian eastwards
+  ρ_e = ρ_u / max(cos φ, ρ_u / max(ρ_u, ρ_v))         ρ_t, stopped at max(ρ_u, ρ_v)
+
+  N   = min( ceil(ρ_t / ρ_e − 0.01), POLE_SAMPLES )   POLE_SAMPLES = 16
+  ρ_s = min( ρ_t / N, ρ_e )                           eastward density of one sample
+
+  ∂u/∂x =  (∂d/∂x · east)  · ρ_s / W
+  ∂v/∂x = −(∂d/∂x · north) · ρ_v / H                  and the same for y
+
+  s   = (|∂d/∂x · east| + |∂d/∂y · east|) · ρ_t / W   the pixel's extent along u
+  u_i = u + s · ((i + 0.5) / N − 0.5)                 i = 0 … N − 1
+  ```
+
+  W × H is the photo's size in pixels and lonSpan, latSpan the crop area of §6 in radians (2π and π for a full panorama). The colour is the mean of the N samples at (u_i, v), each with the gradients above (`sample(…, gradient2d(…))` in MSL, `SampleGrad` in HLSL) and **anisotropic filtering**, maximum anisotropy `MAX_ANISOTROPY = 16`.
+  - The ray moves smoothly across the seam and the poles, so neither needs a special case.
+  - Each sample covers its 1/N share of the pixel eastwards, so together they filter the whole pixel: detail thinner than a pixel along u (a meridian line drawn in the photo) is averaged, not aliased. No sample filters at more than ρ_e, so none picks a blurrier mip level than the photo's resolution calls for, and the cap stays as sharp as the rest of the photo.
+  - N = 1 within about 8° of the equator, 2 up to about 60° of latitude, and 16 within about 4° of a pole. Within those last degrees the 16 samples no longer cover the whole pixel; the gaps hold only a sliver of the scene.
   - The pinching of the photo's own content at the poles remains: that is inherent to equirectangular images and is not a defect.
 
 ## 6. Partial panoramas (US-07)
@@ -104,7 +124,7 @@ inside = u_c ≤ 1  and  0 ≤ v_c ≤ 1
 
 - **Inside:** sample the photo at (u_c, v_c) (top-left origin, as in §1).
 - **Outside:** draw `BACKGROUND` (§10), with no blending against the photo.
-- When lonSpan = 360° the photo wraps: use repeat on u and the seam fix from §5. Otherwise use clamp on u; there is no seam.
+- When lonSpan = 360° the photo wraps: use repeat on u (the §5 gradients need no fix at the seam). Otherwise use clamp on u; there is no seam.
 - The view is kept inside the crop area by camera.md §10, so outside pixels appear only when the crop area is smaller than the view.
 
 ## 7. Worked examples
@@ -162,7 +182,7 @@ tile (c, r) interior: x ∈ [c·S, min((c+1)·S, width)),  y ∈ [r·S, min((r+1
 ```
 
 - Each tile's texture holds its interior plus `TILE_OVERLAP` pixels on every side, copied from the neighbouring pixels of the photo. At the photo's left and right edges the overlap **wraps** to the opposite edge when lonSpan = 360°; otherwise, and at the top and bottom, the edge pixels are repeated.
-- To sample (u_c, v_c): `p = (u_c · width, v_c · height)`; `c = min(floor(p.x / S), cols − 1)`, `r = min(floor(p.y / S), rows − 1)`; the tile-local texel position is `p − (c·S, r·S) + TILE_OVERLAP`. Gradients are computed in photo pixels (with the §5 seam fix) and then scaled to the tile's texture size.
+- To sample (u_c, v_c): `p = (u_c · width, v_c · height)`; `c = min(floor(p.x / S), cols − 1)`, `r = min(floor(p.y / S), rows − 1)`; the tile-local texel position is `p − (c·S, r·S) + TILE_OVERLAP`. Gradients are computed as in §5 and then scaled to the tile's texture size.
 - Mipmaps are built per tile, and sampling a tiled photo is limited to mip levels 0–4. Because S and `TILE_OVERLAP` are multiples of 2⁴, levels 0–4 line up across tiles and filtering never reads past the overlap, so tile edges are invisible. A finer level than 4 is never needed at the minimum window size.
 - How tiles are stored (separate textures, an array texture) is up to each renderer; only the sampled result is specified, and it is checked against the golden renders.
 
