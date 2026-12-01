@@ -1,6 +1,6 @@
 # Camera spec
 
-> Shared by both apps. ViewerCore (Swift) and Viewer.Core (C#) implement exactly this behaviour, and they are the only places these constants appear in code (ARCHITECTURE.md §4). A change here is made **before** either implementation and is reflected in `shared/fixtures/`.
+> Shared by all apps. ViewerCore (Swift), Viewer.Core (C#) and the web core (TypeScript, `apps/web/core`) implement exactly this behaviour, and they are the only places these constants appear in code (ARCHITECTURE.md §4). A change here is made **before** any implementation and is reflected in `shared/fixtures/`.
 > Requirements come from USER-STORIES.md. Where a value comes from a story, the story owns it and this spec only cites it. Geometry is in [projection.md](projection.md).
 
 ## 1. The view
@@ -11,7 +11,7 @@
 | `pitch` | Latitude at the screen centre, in degrees. + is up. | [−90, +90], clamped |
 | `fov` | **Horizontal** field of view, in degrees | [30, 110], clamped |
 
-Both cores call this value object `Viewpoint` (ARCHITECTURE.md §3); this spec and USER-STORIES.md call it "the view".
+Every core calls this value object `Viewpoint` (ARCHITECTURE.md §3); this spec and USER-STORIES.md call it "the view".
 
 "FOV" in USER-STORIES.md means this horizontal FOV. The vertical FOV is derived from it and the view's aspect ratio (projection.md §4).
 
@@ -27,6 +27,9 @@ All camera operations are **pure functions**. They take the current view, the in
 | `PITCH_MIN` / `PITCH_MAX` | −90° / +90° | US-02 |
 | `WHEEL_NOTCHES_PER_HALVING` | 6: one wheel notch multiplies fov by 2^(−1/6) ≈ 0.8909 | this spec |
 | `PRECISE_SCROLL_POINTS_PER_NOTCH` | 40 pt (macOS trackpad two-finger scroll) | this spec, to be tuned in T8 |
+| `WEB_PIXELS_PER_NOTCH` | 100 px (web `wheel` event in pixel mode; one mouse-wheel notch in Chromium on Windows at 100 % scaling) | this spec, to be tuned in web phase-03 manual checks |
+| `WEB_LINES_PER_NOTCH` | 3 lines (web `wheel` event in line mode; one notch in Firefox at the Windows default of 3 lines) | this spec, to be tuned in web phase-03 manual checks |
+| `WEB_PINCH_PIXELS_PER_E` | 100 px (web trackpad pinch sent as a `wheel` event with `ctrlKey`) | this spec, to be tuned in web phase-03 manual checks |
 | `VELOCITY_WINDOW` | 0.10 s | this spec |
 | `STILL_TIME` | 0.05 s | this spec |
 | `INERTIA_MIN_START_SPEED` | 5 °/s | this spec |
@@ -54,7 +57,7 @@ then, for a partial panorama, constrain the result to the crop area (§10)
 
 ## 4. Drag (US-02)
 
-Input: the pointer delta (dx, dy) in view points, with **x to the right and y down**, and the view size w × h in points. Adapters convert from platform coordinates; for example, AppKit's y axis points up.
+Input: the pointer delta (dx, dy) in view points, with **x to the right and y down**, and the view size w × h in points. Adapters convert from platform coordinates; for example, AppKit's y axis points up. In the web app, points are CSS pixels: dx and dy are differences of the `PointerEvent`'s `clientX` and `clientY` (already y down), and w × h is the canvas element's size in CSS pixels, not its backing size in device pixels.
 
 ```
 yaw'   = normalise( yaw − (dx / w) · fov )
@@ -114,8 +117,18 @@ Adapter conversions:
 | macOS | Trackpad pinch (`magnify`) | s = 1 + `magnification` |
 | Windows | Mouse wheel or precision touchpad scroll | z = `MouseWheelDelta` / 120 |
 | Windows | Touchpad or touch pinch | s = manipulation `Scale` delta |
+| Web | `wheel`, `deltaMode` PIXEL (0), no `ctrlKey` | z = −`deltaY` / `WEB_PIXELS_PER_NOTCH` |
+| Web | `wheel`, `deltaMode` LINE (1), no `ctrlKey` | z = −`deltaY` / `WEB_LINES_PER_NOTCH` |
+| Web | `wheel`, `deltaMode` PAGE (2), no `ctrlKey` | z = −`deltaY` (one page counts as one notch) |
+| Web | Trackpad pinch in Chromium and Firefox: `wheel` with `ctrlKey`, `deltaMode` PIXEL | s = exp( −`deltaY` / `WEB_PINCH_PIXELS_PER_E` ) |
+| Web | `wheel` with `ctrlKey`, `deltaMode` LINE or PAGE (Ctrl + mouse wheel in Firefox) | treated as a wheel: z as in the rows above |
+| Web | Trackpad pinch in Safari: `gesturestart` / `gesturechange` | s = `scale` / previous `scale`, the previous being 1 at `gesturestart` |
 
 Use the scroll sign **as the OS reports it**; adapters never invert it. A positive value means "scroll up", which zooms in (US-03). That way the user's system scroll-direction setting, including macOS natural scrolling, is respected the same way as in every other app.
+
+- **Web sign.** The DOM reports scrolling down as a positive `deltaY`, the opposite of the convention above, hence the minus signs in the web rows. The browser has already applied the system's scroll-direction setting, so this negation is the only one.
+- **Web: one event, one step.** The adapter calls `preventDefault()` on every `wheel` event over the view (and on Safari's gesture events), so the page never scrolls or zooms itself. Each event is one zoom step; deltas are not accumulated or smoothed.
+- **Web limitation.** Chromium also sends Ctrl + mouse wheel as `wheel` with `ctrlKey` in pixel mode, the same form as a pinch, so a page can't tell them apart: there, Ctrl + wheel zooms by the pinch rule, so one 100 px notch divides or multiplies fov by e ≈ 2.7 before the FOV clamp. Plain wheel scrolling, which US-03 asks for, is unaffected.
 
 ## 7. Keyboard (US-04)
 
@@ -132,6 +145,7 @@ pitch' = clamp( pitch + dir_y · KEY_TURN_RATE · dt )          dir_y = (Up held
 - Each "+" or "−" key-down event, including the OS's key repeat while held, is one step. Zooming does not cancel inertia (§5).
 - Keys arrive as **characters**, not key positions: "+" (with or without Shift, as the layout requires) and "=" zoom in; "−", "-" and the keypad minus zoom out; the keypad plus zooms in.
 - Like drag, a turn on a partial panorama is constrained by §10, and a zoom step is followed by §10.
+- **Web:** keys are read from `KeyboardEvent.key` (characters, as above), and the first `dt` is measured from the key-down event's `timeStamp`. `repeat` events are ignored for turning. Held arrows are released on the window's `blur`, so none stays held after the tab loses focus.
 
 ## 8. Reset (US-05)
 

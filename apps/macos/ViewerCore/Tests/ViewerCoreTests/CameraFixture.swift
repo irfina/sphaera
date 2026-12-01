@@ -12,6 +12,7 @@ struct CameraFixture: Decodable, Sendable {
     struct Constants: Decodable, Sendable, Equatable {
         let fovMin, fovMax, fovDefault, pitchMin, pitchMax: Double
         let wheelNotchesPerHalving, preciseScrollPointsPerNotch: Double
+        let webPixelsPerNotch, webLinesPerNotch, webPinchPixelsPerE: Double
         let velocityWindow, stillTime: Double
         let inertiaMinStartSpeed, inertiaMaxStartSpeed, inertiaTau, inertiaStopSpeed, inertiaMaxDuration: Double
         let keyTurnRate, keyZoomStep: Double

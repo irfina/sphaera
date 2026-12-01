@@ -54,13 +54,14 @@ None yet.
 ### T1: Spec web rows (implements US-02, US-03)
 Covers scenarios: "Dragging turns the view", "Zoom with scroll wheel or trackpad pinch"
 
-Spec first (CLAUDE.md workflow rule 5). These add the web adapter's conversions; no shared constant or formula changes.
+Spec first (CLAUDE.md workflow rule 5). These add the web adapter's conversions; no shared formula changes.
 
-- [ ] `shared/spec/camera.md` §6 table: web rows. Wheel with `deltaMode` LINE → z = −`deltaY`; `deltaMode` PIXEL → z = −`deltaY` / `PRECISE_SCROLL_POINTS_PER_NOTCH` (sign: the DOM reports scroll-down as positive `deltaY`, the opposite of the macOS convention); `deltaMode` PAGE → z = −`deltaY` · lines per page (state the number). Trackpad pinch: `wheel` with `ctrlKey` in Chromium and Firefox → s = 2^(−`deltaY` / constant), Safari `gesturechange` → s = `scale` / previous `scale`. Each row checked against the macOS feel in the owner's manual checks (T8).
-- [ ] `camera.md` §4: drag uses `PointerEvent` deltas in CSS pixels (the "points" of the spec), y down, as on macOS.
-- [ ] `shared/spec/projection.md`: note that WebGL2 uploads with `UNPACK_FLIP_Y_WEBGL` false keep the top-left texture origin of §1, and that `textureGrad` is the GLSL form of §5's explicit gradients.
-- [ ] Spec headers in `camera.md`, `projection.md`, `detection.md` and `folder.md` name the web core alongside ViewerCore and Viewer.Core ("Shared by all apps").
-- [ ] If a web conversion needs a new constant, add it to camera.md §2 and `camera.json`'s constants table, and to ViewerCore's constant table test, so all cores keep one table.
+- [x] `shared/spec/camera.md` §6 table: web rows for `wheel` in pixel, line and page mode, trackpad pinch as `wheel` with `ctrlKey` (Chromium, Firefox) and as Safari `gesturechange`; the DOM sign (z = −`deltaY`), one event = one step, and the Chromium Ctrl + mouse wheel limitation. Each row's feel is checked in the owner's manual checks (T8).
+- [x] `camera.md` §4: drag uses `PointerEvent` `clientX`/`clientY` deltas and the canvas size in CSS pixels; §7: web keyboard notes for phase-04 (`KeyboardEvent.key`, `repeat` ignored for turning, release held arrows on `blur`).
+- [x] `shared/spec/projection.md` §11 "WebGL2 port": texture origin with `UNPACK_FLIP_Y_WEBGL` false, bottom-left `gl_FragCoord` (no y flip; flip `readPixels` in tests), `dFdx`/`dFdy` and `textureGrad`, sRGB (`SRGB8_ALPHA8` textures, and the shader encodes its output to sRGB because the canvas framebuffer doesn't), anisotropy through the extension, `MAX_TEXTURE_SIZE`, context loss.
+- [x] Spec headers in `camera.md`, `projection.md`, `detection.md` and `folder.md` name the web core ("Shared by all apps").
+- [x] `folder.md` §1: web membership for an opened or dropped folder (direct children only), several files, or a single file (no sequence). Needed by phase-04, written now with the other web rules.
+- [x] New constants `WEB_PIXELS_PER_NOTCH` (100), `WEB_LINES_PER_NOTCH` (3) and `WEB_PINCH_PIXELS_PER_E` (100) in camera.md §2, `camera.json`'s constants table and ViewerCore's `CameraConstants`, so every core keeps one table. ViewerCore tests 67/67.
 
 ### T2: Web project scaffold (implements: setup for US-01, US-02, US-03, US-05)
 Covers scenarios: none directly (prerequisite). Blocked by D1.

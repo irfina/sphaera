@@ -1,6 +1,6 @@
 # Folder sequence spec
 
-> Shared by both apps. ViewerCore (Swift) and Viewer.Core (C#) implement exactly this behaviour; the `FolderReader` adapters only list the folder. A change here is made **before** either implementation and is reflected in `shared/fixtures/core-cases/folder.json` (ARCHITECTURE.md §4).
+> Shared by all apps. ViewerCore (Swift), Viewer.Core (C#) and the web core (TypeScript) implement exactly this behaviour; the `FolderReader` adapters only list the folder. A change here is made **before** any implementation and is reflected in `shared/fixtures/core-cases/folder.json` (ARCHITECTURE.md §4).
 > Requirements come from USER-STORIES.md US-09 and the "folder sequence" definition there.
 
 ## 1. Members
@@ -13,7 +13,15 @@ The adapter lists the folder that holds the open photo and reports, for each ent
 
 The photo that was opened is **always** a member, even if it fails the extension rule (a photo dropped with an unusual extension that still decoded). It is placed by the same sort as everyone else.
 
-The list is the same on both platforms. A member that a platform can't decode (HEIC on Windows without the HEIF extension) fails when reached, with the US-12 message; it is not filtered out in advance.
+The list is the same on every platform. A member that a platform can't decode (HEIC on Windows without the HEIF extension, or in a browser other than Safari) fails when reached, with the US-12 message; it is not filtered out in advance.
+
+**Web.** A page can't list the folder of a file it was given, so the web adapter reports the entries of what the user opened (USER-STORIES.md US-09 *(web)*):
+
+- **A folder** (File › Open Folder…, or a dropped folder): its direct children only. Files in subfolders are not entries, although the browser hands them over too (`webkitdirectory` lists them recursively). The browser lists files only, so every entry is a regular file.
+- **Several files** opened or dropped together: those files, as if they were the children of one folder.
+- **A single file**: no folder sequence (US-09 "A single photo has no sequence").
+
+There is no "photo that was opened" in the first two cases: the sequence starts at its first member in the order of §2. The membership rules above apply unchanged, so a dropped `.txt` is not a member.
 
 ## 2. Order: natural sort
 
@@ -22,7 +30,7 @@ Names are compared after Unicode **NFC** normalisation (macOS can report decompo
 Two names compare chunk by chunk, left to right:
 
 1. **Digits vs digits:** compare as whole numbers of any length. Strip leading zeros, then the shorter run is smaller; equal lengths compare digit by digit. No overflow is possible.
-2. **Text vs text:** compare Unicode scalar values one by one, with ASCII `A`–`Z` folded to `a`–`z`. Nothing else is folded, so both cores agree without locale data.
+2. **Text vs text:** compare Unicode scalar values one by one, with ASCII `A`–`Z` folded to `a`–`z`. Nothing else is folded, so every core agrees without locale data.
 3. **Digits vs text:** the digit chunk comes first.
 4. If one name runs out of chunks first while all chunks so far are equal, it comes first.
 

@@ -8,6 +8,10 @@ public enum CameraConstants {
     public static let pitchMax = 90.0
     public static let wheelNotchesPerHalving = 6.0
     public static let preciseScrollPointsPerNotch = 40.0
+    /// Web adapter conversions (camera.md §6). Unused by the macOS app; kept so every core holds the one table.
+    public static let webPixelsPerNotch = 100.0
+    public static let webLinesPerNotch = 3.0
+    public static let webPinchPixelsPerE = 100.0
     public static let velocityWindow = 0.10
     public static let stillTime = 0.05
     public static let inertiaMinStartSpeed = 5.0

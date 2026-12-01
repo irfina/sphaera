@@ -1,6 +1,6 @@
 # Projection spec
 
-> Shared by both apps. The macOS shader (MSL) and the Windows shader (HLSL) implement exactly this math. A change here is made **before** either implementation and is reflected in `shared/fixtures/` (ARCHITECTURE.md §4).
+> Shared by all apps. The macOS shader (MSL), the Windows shader (HLSL) and the web shader (GLSL ES 3.00, WebGL2) implement exactly this math. A change here is made **before** any implementation and is reflected in `shared/fixtures/` (ARCHITECTURE.md §4). §11 lists what the WebGL2 port must do differently to get the same result.
 > Requirements come from USER-STORIES.md (US-02, US-03, US-06, US-07, US-08). The view's parameters and their limits are defined in [camera.md](camera.md).
 
 ## 1. Image coordinates (equirectangular)
@@ -15,7 +15,7 @@ A full panorama is a W × H image with W = 2H. It covers longitude λ ∈ [−18
 | Top row | — | +90° (zenith) |
 | Bottom row | — | −90° (nadir) |
 
-Texture coordinates use a **top-left origin**, which is the native convention of both Metal and Direct3D:
+Texture coordinates use a **top-left origin**, which is the native convention of both Metal and Direct3D (for WebGL2, see §11):
 
 ```
 u = fract(0.5 + λ / 360°)          u ∈ [0, 1), left → right
@@ -103,7 +103,7 @@ vfov = 2 · atan( tan(fov / 2) · h / w )
   u_i = u + s · ((i + 0.5) / N − 0.5)                 i = 0 … N − 1
   ```
 
-  W × H is the photo's size in pixels and lonSpan, latSpan the crop area of §6 in radians (2π and π for a full panorama). The colour is the mean of the N samples at (u_i, v), each with the gradients above (`sample(…, gradient2d(…))` in MSL, `SampleGrad` in HLSL) and **anisotropic filtering**, maximum anisotropy `MAX_ANISOTROPY = 16`.
+  W × H is the photo's size in pixels and lonSpan, latSpan the crop area of §6 in radians (2π and π for a full panorama). The colour is the mean of the N samples at (u_i, v), each with the gradients above (`sample(…, gradient2d(…))` in MSL, `SampleGrad` in HLSL, `textureGrad` in GLSL) and **anisotropic filtering**, maximum anisotropy `MAX_ANISOTROPY = 16`.
   - The ray moves smoothly across the seam and the poles, so neither needs a special case.
   - Each sample covers its 1/N share of the pixel eastwards, so together they filter the whole pixel: detail thinner than a pixel along u (a meridian line drawn in the photo) is averaged, not aliased. No sample filters at more than ρ_e, so none picks a blurrier mip level than the photo's resolution calls for, and the cap stays as sharp as the rest of the photo.
   - N = 1 within about 8° of the equator, 2 up to about 60° of latitude, and 16 within about 4° of a pole. Within those last degrees the 16 samples no longer cover the whole pixel; the gaps hold only a sliver of the scene.
@@ -173,7 +173,7 @@ Notes:
 
 **Limits.** A photo larger than `MAX_SIDE` on either side, or than `MAX_PIXELS` in total, is rejected from its header, before decoding, with the US-12 reason "too large" (both sizes as displayed, detection.md §5). PRODUCT.md C-5's 16384 × 8192 is well inside these limits.
 
-**Tiles.** Let T be the GPU's maximum 2D texture size (16384 on current Metal and D3D11 hardware). If width ≤ T and height ≤ T, the photo is one texture. Otherwise:
+**Tiles.** Let T be the GPU's maximum 2D texture size (16384 on current Metal and D3D11 hardware; in WebGL2, `MAX_TEXTURE_SIZE`, see §11). If width ≤ T and height ≤ T, the photo is one texture. Otherwise:
 
 ```
 S    = T − 2 · TILE_OVERLAP                  interior size of a tile
@@ -202,3 +202,15 @@ Pixels inside `rect` sample the photo linearly with mipmaps (clamp on both axes)
 ## 10. Background
 
 `BACKGROUND` is sRGB (31, 31, 31) in 8-bit, opaque: a neutral dark grey that is distinct from every fixture colour. It is used outside a partial panorama's crop area (§6) and around a flat photo (§9).
+
+## 11. WebGL2 port
+
+The math above is the same in every renderer. WebGL2 differs from Metal and Direct3D in a few conventions, and the web renderer compensates as follows so its output matches the golden renders.
+
+- **Texture origin (§1).** Upload with `UNPACK_FLIP_Y_WEBGL` false (the default). The first row of the image is then at t = 0, so (u, v) of §1 are used as `(s, t)` unchanged: no flip in the shader.
+- **Screen y (§4).** `gl_FragCoord` has its origin at the **bottom-left**, unlike Metal's top-left `position`. So y_ndc = 2 · `gl_FragCoord.y` / h − 1 with no flip, while a Metal-style top-left formula would turn the picture upside down. The same applies to a readback with `readPixels`, whose first row is the bottom of the view: test code flips it before comparing with the golden PNGs.
+- **Derivatives (§5).** `dFdx` and `dFdy` take the place of `dfdx` and `dfdy`. Because screen y runs upwards, `dFdy` has the opposite sign to Metal's; §5 uses the gradients only through dot products whose sign doesn't change the sampled footprint, and through absolute values, so the result is the same.
+- **sRGB.** Photo textures use the `SRGB8_ALPHA8` internal format, so filtering and mipmapping happen in linear light as with Metal's `rgba8Unorm_srgb`. The canvas's default framebuffer does **not** encode to sRGB, unlike the macOS `bgra8Unorm_srgb` target, so the fragment shader applies the exact sRGB transfer function (IEC 61966-2-1, with the linear segment below 0.0031308) to its colour before writing it. `BACKGROUND` (§10) is then written directly as sRGB 31 / 255.
+- **Anisotropy (§5).** `MAX_ANISOTROPY` is set through `EXT_texture_filter_anisotropic`, clamped to the extension's `MAX_TEXTURE_MAX_ANISOTROPY_EXT`. If a browser lacks the extension, sampling is mipmapped without anisotropy; whether that still passes the golden tolerance is recorded in the web phase's VERIFICATION.md.
+- **Texture size (§8).** T = `gl.getParameter(gl.MAX_TEXTURE_SIZE)`, which browsers often report as 8192 or 16384 and may set below the GPU's own limit. Tiling therefore triggers more often in the web app; the result must still match the untiled golden renders.
+- **Context loss.** A browser can drop the WebGL context (GPU reset, too many contexts). On `webglcontextrestored` the renderer recreates its resources and uploads the photo again from the decoded image; the view is unchanged.

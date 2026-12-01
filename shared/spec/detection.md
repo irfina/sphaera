@@ -1,6 +1,6 @@
 # Detection spec
 
-> Shared by both apps. ViewerCore (Swift) and Viewer.Core (C#) implement exactly this behaviour. A change here is made **before** either implementation and is reflected in `shared/fixtures/core-cases/detection.json` (ARCHITECTURE.md §4).
+> Shared by all apps. ViewerCore (Swift), Viewer.Core (C#) and the web core (TypeScript) implement exactly this behaviour. A change here is made **before** any implementation and is reflected in `shared/fixtures/core-cases/detection.json` (ARCHITECTURE.md §4).
 > Requirements come from USER-STORIES.md US-06 (detection) and US-07 (partial panoramas). The crop geometry is used by [projection.md](projection.md) §6 and [camera.md](camera.md) §10.
 
 ## 1. Inputs
@@ -18,7 +18,7 @@ Applied in order; the first that matches decides.
 
 1. **GPano says equirectangular.** `ProjectionType`, trimmed of whitespace and compared case-insensitively, equals `equirectangular` → **panorama**. Its projection is decided by §3.
 2. **GPano says something else.** `ProjectionType` is present with any other value (for example `cylindrical`) → **flat**. The aspect ratio is not consulted: the file says it is not equirectangular, and other projections are non-goals (PRODUCT.md).
-3. **2:1 without a ProjectionType.** `100 · |width − 2 · height| ≤ 2 · height` → **panorama** with projection **full**. This is US-06's "2:1 (±1%)": the ratio `width / height` is within 1% of 2, inclusive. It is written in integers so both cores agree exactly at the boundary.
+3. **2:1 without a ProjectionType.** `100 · |width − 2 · height| ≤ 2 · height` → **panorama** with projection **full**. This is US-06's "2:1 (±1%)": the ratio `width / height` is within 1% of 2, inclusive. It is written in integers so every core agrees exactly at the boundary.
 4. Otherwise → **flat**.
 
 Rule 3 also covers files that carry other GPano fields but no `ProjectionType`: the crop fields are then ignored and the projection is full.
