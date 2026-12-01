@@ -1,20 +1,20 @@
 # Sphaera — agent instructions
 
-Two native apps, Swift on macOS and C# on Windows, that share specs and test fixtures but no code.
+Two native apps, Swift on macOS and C# on Windows, plus a TypeScript web app; they share specs and test fixtures but no code.
 
 ## Read before working
 - Why / non-goals ........ docs/PRODUCT.md
-- Requirements ........... docs/USER-STORIES.md   (acceptance criteria = Gherkin scenarios; every scenario applies to BOTH apps)
+- Requirements ........... docs/USER-STORIES.md   (acceptance criteria = Gherkin scenarios; every scenario applies to ALL apps unless marked (web)/(desktop))
 - Stack & conventions .... docs/ARCHITECTURE.md   (conventions are binding)
 - Phase order & coverage . docs/ROADMAP.md
-- Current work ........... none active; phase-03-windows-foundation is next (not yet created). Finished phases are in docs/phases/archive/
+- Current work ........... docs/phases/phase-03-web-foundation/ (STATE.md). Finished phases are in docs/phases/archive/
 
 ## Workflow
 1. Resume from the active phase's STATE.md; update it before stopping.
 2. Every change serves a task in PLAN.md tagged with its US-xx scenarios.
 3. "Done" is decided only in VERIFICATION.md, against USER-STORIES.md, per platform.
 4. Structural exceptions go in PLAN.md as a deviation, never in ARCHITECTURE.md.
-5. A viewing-behaviour change updates `shared/spec/` and `shared/fixtures/` first, then both cores.
+5. A viewing-behaviour change updates `shared/spec/` and `shared/fixtures/` first, then every core.
 
 ## Commands
 macOS (run from the repo root; Xcode 16 or later):
@@ -25,12 +25,14 @@ macOS (run from the repo root; Xcode 16 or later):
 - Shaders need the Metal Toolchain, which Xcode doesn't install: `xcodebuild -downloadComponent MetalToolchain` (once per Xcode version).
 - Re-record golden renders (`shared/fixtures/golden/`) only after an intended rendering change: prefix the app-tests command with `TEST_RUNNER_SPHAERA_RECORD_GOLDEN=1`, review the PNGs by eye, then commit.
 
-Windows: to be defined in phase-03.
+Web: to be defined in phase-03 T2.
+
+Windows: to be defined in phase-05.
 
 ## Commit messages
 Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 72 characters.
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-- Scopes: `macos`, `windows`, `shared`, `docs`. Omit the scope when a change spans several.
+- Scopes: `macos`, `windows`, `web`, `shared`, `docs`. Omit the scope when a change spans several.
 - Body says *why*; reference stories as `Implements US-xx` where it applies.
 - Breaking change: `!` after the type/scope, plus a `BREAKING CHANGE:` footer.
 
@@ -48,3 +50,4 @@ Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 
 - 2026-11-28  phase-01 verified on macOS and moved to docs/phases/archive/.
 - 2026-11-29  phase-02-macos-complete created.
 - 2026-11-29  phase-02 verified on macOS and moved to docs/phases/archive/.
+- 2026-12-01  Web app added to v1 (PRODUCT.md amended); phases renumbered, phase-03-web-foundation created.

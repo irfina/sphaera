@@ -1,0 +1,133 @@
+# PLAN — phase-03-web-foundation
+
+> Implements **US-01, US-02, US-03, US-05** on the **web**. The macOS side of these stories is phase-01 (archived); the Windows side is phase-05 (ROADMAP.md).
+> Structure, stack and conventions: ARCHITECTURE.md (§1 "Web app"). Progress: STATE.md. "Done" is decided only in VERIFICATION.md.
+
+## Goal
+
+Open a photo in the browser and look around it: drag, zoom and reset. Do this on top of a pure TypeScript core and a WebGL2 renderer that pass the same `shared/fixtures` as the macOS app, in Chromium, Firefox and WebKit. phase-04 then adds the remaining stories on this base.
+
+Unlike phase-01, the spec and fixtures are final (phase-02). This phase ports them; it should not need to change them, except to add the web rows that the specs' per-platform tables lack (T1).
+
+## Scenario coverage
+
+Every scenario of the phase's stories must be claimed by a task before the phase can pass verification. Each scenario is verified in Chromium, Firefox and WebKit (Playwright) and by the owner in Chrome, Firefox and Safari.
+
+| Story | Scenario | Task(s) |
+|---|---|---|
+| US-01 | Open from the File menu | T4, T6 |
+| US-01 | Open by drag and drop | T4, T6 |
+| US-01 | Empty state | T6 |
+| US-02 | Dragging turns the view | T1, T3, T5, T7 |
+| US-02 | Yaw wraps around | T3, T5, T7 |
+| US-02 | Pitch stops at straight up and straight down | T3, T5, T7 |
+| US-02 | Inertia after release | T3, T7 |
+| US-03 | Zoom with scroll wheel or trackpad pinch | T1, T3, T5, T7 |
+| US-03 | Zoom stays within limits | T3, T5, T7 |
+| US-05 | Reset to the default view | T3, T4, T7 |
+
+## Scope notes
+
+- **Every opened photo is treated as a full panorama**, as in phase-01. Detection, flat photos and partial panoramas (US-06, US-07) are phase-04; so are their golden cases (`partial-edges`, `band-bottom`, `flat-fitted`).
+- **No tiling yet.** A photo larger than the WebGL2 `MAX_TEXTURE_SIZE` fails with a plain error naming the limit. Tiling, the preview and the `tiled-*` golden cases are US-08 (phase-04). The macOS phase-01 limit was 16384; here it is whatever the browser reports, often 8192 or 16384.
+- **Core port covers what these stories use, plus all of `camera.json` except `coverage`.** The keyboard cases are pure functions in the same file, so they are ported now; the keys themselves are wired in phase-04 (US-04). `coverage` needs `CropArea` (US-07, phase-04).
+- **One tab.** Multiple windows (US-14), folder browsing (US-09), full screen, info, errors and export are phase-04. Opening a second photo replaces the first in the same tab.
+- **No service worker or manifest yet** (US-13 *(web)* is phase-04). The dev server serves the files; nothing is cached.
+- **Browsers:** current Chrome, Edge, Firefox and Safari on desktop (PRODUCT.md C-2). Automated tests use Playwright's Chromium, Firefox and WebKit builds; WebKit stands in for Safari, so the owner's manual checks in real Safari are what count for it.
+
+## Deviations from ARCHITECTURE.md
+
+None yet.
+
+## Decisions needed before starting
+
+- ~~**D1: Dev dependencies (blocks T2).**~~ Resolved 2026-12-01: the owner approved both `typescript` and `@playwright/test` as dev dependencies.
+  Was: CLAUDE.md requires asking before adding a third-party dependency. ARCHITECTURE.md §1 proposes exactly two, both dev-only, neither shipped to users:
+  - `typescript`: the compiler (`tsc`), for type checking and emitting the ES modules the browser loads.
+  - `@playwright/test`: runs renderer, decoder and UI tests in real Chromium, Firefox and WebKit. `npx playwright install` downloads the three browser builds (about 500 MB, into `~/Library/Caches/ms-playwright`).
+  Without Playwright, renderer and UI tests could not run in Firefox or WebKit, and the golden-image checks would be manual. Recommendation: **approve both**, versions pinned in `package-lock.json`.
+- ~~**D2: Where the menu lives (blocks T6).**~~ Resolved 2026-12-01: option (a), a thin File/View menu bar that fades out over the photo.
+  Was: A browser page has no OS menu bar, but the stories name File › Open, View › Reset View and so on (USER-STORIES.md "Web mapping"). Options: (a) a thin menu bar across the top with File and View menus, which fades out over the photo while it isn't being used and comes back on pointer movement near the top or Alt; (b) a single "⋯" button that opens a menu. Recommendation: **(a)**: it matches the menu names in the stories and the desktop apps, and keeps "the photo is the interface" (PRODUCT.md principle 3).
+
+## Tasks
+
+### T1: Spec web rows (implements US-02, US-03)
+Covers scenarios: "Dragging turns the view", "Zoom with scroll wheel or trackpad pinch"
+
+Spec first (CLAUDE.md workflow rule 5). These add the web adapter's conversions; no shared constant or formula changes.
+
+- [ ] `shared/spec/camera.md` §6 table: web rows. Wheel with `deltaMode` LINE → z = −`deltaY`; `deltaMode` PIXEL → z = −`deltaY` / `PRECISE_SCROLL_POINTS_PER_NOTCH` (sign: the DOM reports scroll-down as positive `deltaY`, the opposite of the macOS convention); `deltaMode` PAGE → z = −`deltaY` · lines per page (state the number). Trackpad pinch: `wheel` with `ctrlKey` in Chromium and Firefox → s = 2^(−`deltaY` / constant), Safari `gesturechange` → s = `scale` / previous `scale`. Each row checked against the macOS feel in the owner's manual checks (T8).
+- [ ] `camera.md` §4: drag uses `PointerEvent` deltas in CSS pixels (the "points" of the spec), y down, as on macOS.
+- [ ] `shared/spec/projection.md`: note that WebGL2 uploads with `UNPACK_FLIP_Y_WEBGL` false keep the top-left texture origin of §1, and that `textureGrad` is the GLSL form of §5's explicit gradients.
+- [ ] Spec headers in `camera.md`, `projection.md`, `detection.md` and `folder.md` name the web core alongside ViewerCore and Viewer.Core ("Shared by all apps").
+- [ ] If a web conversion needs a new constant, add it to camera.md §2 and `camera.json`'s constants table, and to ViewerCore's constant table test, so all cores keep one table.
+
+### T2: Web project scaffold (implements: setup for US-01, US-02, US-03, US-05)
+Covers scenarios: none directly (prerequisite). Blocked by D1.
+
+- [ ] `apps/web/package.json` (private, `"type": "module"`, Node ≥ 24) with `typescript` and `@playwright/test` as devDependencies; `package-lock.json` committed
+- [ ] `apps/web/core/tsconfig.json`: strict, `erasableSyntaxOnly`, `lib: ["ES2023"]` with no `DOM`, so Web APIs don't type-check in the core (ARCHITECTURE.md §2)
+- [ ] `apps/web/app/tsconfig.json`: strict, `lib` with `DOM`, references the core; emits ES modules to `apps/web/dist/` (git-ignored)
+- [ ] `apps/web/tools/serve.mjs`: a dependency-free static server for `apps/web/` and read-only access to `shared/fixtures/` (for tests), bound to 127.0.0.1
+- [ ] npm scripts: `build` (tsc -b), `test:core` (`node --test core/tests`), `test:browser` (playwright test), `serve`
+- [ ] `.gitignore`: `apps/web/node_modules/`, `apps/web/dist/`, Playwright reports
+- [ ] Add the web commands to CLAUDE.md "Commands"
+- [ ] Fresh-clone check: `npm ci`, build and both test scripts pass with no untracked files
+
+### T3: Web core (implements US-02, US-03, US-05)
+Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
+
+A port of ViewerCore's phase-01 types, with the same names (ARCHITECTURE.md §3). Read the Swift sources for the deviations already found there (PLAN.md of phase-01: `loading` holds the file reference, two-step open).
+
+- [ ] `Viewpoint` with validating factory (throws on out-of-range FOV or pitch; normalises yaw)
+- [ ] `Camera`: `drag`, `zoom` (notches and pinch scale), `inertiaStep`, `reset`, `keyTurn`, `keyZoom`; time passed in. `DragTracker` for release velocity (camera.md §5)
+- [ ] `Photo`, `PhotoInfo` (file name, pixel size, GPano headings), `Panorama`, `Projection.full`
+- [ ] `Viewer` aggregate: `empty` / `loading` / `showing`; `open` returns a load request and `finishLoading` completes it; a failed load keeps the previous state; a late result from an earlier open is ignored
+- [ ] Ports as TypeScript interfaces: `PhotoDecoder`, `PanoramaRenderer`
+- [ ] Tests (`node --test`): every `camera.json` case except `coverage`; the constants table against the code; the Viewer state machine (mirroring `ViewerTests.swift`)
+- [ ] Boundary test: no file under `core/src` imports from outside `core/` (the tsconfig `lib` covers the DOM types)
+
+### T4: Decoder adapter (implements US-01, US-05)
+Covers scenarios: "Open from the File menu", "Open by drag and drop", "Reset to the default view" (initial heading)
+
+- [ ] `app/Imaging/`: decode a `File` in a Web Worker with `createImageBitmap(file, { imageOrientation: "from-image", premultiplyAlpha: "none", colorSpaceConversion: "default" })` and transfer the `ImageBitmap` back
+- [ ] Read the pixel size from the PNG IHDR or JPEG SOF header **before** decoding, and reject photos over `MAX_TEXTURE_SIZE` (phase scope) or the projection.md §8 limits
+- [ ] JPEG APP1 reader: find the XMP packet and read GPano `InitialViewHeadingDegrees` and `PoseHeadingDegrees`, matched by namespace URI, not prefix (as the macOS decoder does)
+- [ ] Errors map to the core's decode error values: unsupported format, unreadable, too large. HEIC is "unsupported format" where the browser can't decode it (PRODUCT.md open question 6)
+- [ ] Playwright tests in all three engines: every manifest fixture decodes to its size, heading and default view; marker colours read back correctly (orientation, seam edges); the heading fixture opens at yaw 90°; truncated and non-image files fail with the right error
+
+### T5: WebGL2 renderer (implements US-02, US-03)
+Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of all US-02 and US-03 scenarios
+
+- [ ] `app/Rendering/`: implements `PanoramaRenderer`. One full-screen triangle; the fragment shader follows projection.md §§1–5, ported from `apps/macos/Viewer/Rendering/Panorama.metal`, including the pole and seam handling and explicit gradients (`textureGrad`)
+- [ ] Texture: `SRGB8_ALPHA8`, mipmapped, `REPEAT` horizontally; anisotropic filtering at `MAX_ANISOTROPY` through `EXT_texture_filter_anisotropic` where present. If an engine lacks it, record the effect on the goldens as a deviation
+- [ ] Canvas sized in device pixels (`devicePixelRatio`), resized with `ResizeObserver`
+- [ ] `projection.json` checked on the GPU: render the cases' rays into an `RGBA32F` target (`EXT_color_buffer_float`) and read them back, the WebGL counterpart of the macOS `projectPoints` kernel
+- [ ] Golden tests in all three engines against `shared/fixtures/golden/` with the manifest tolerance, for the full-panorama cases (default, seam, yaw90-wide, zenith, nadir, yaw270-zoomed, seam-minified). A failure is fixed in the shader, not by loosening the tolerance; an engine-specific difference that can't be fixed becomes a deviation here with the owner's agreement
+- [ ] Draw only when the Viewpoint changes or inertia is running; no idle `requestAnimationFrame` loop
+- [ ] WebGL context loss: restore and re-upload on `webglcontextrestored` (a GPU reset in the browser must not leave a black page)
+
+### T6: Page, empty state, File › Open, drag and drop (implements US-01)
+Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty state". Blocked by D2.
+
+- [ ] `app/index.html` and `app/UI/`: full-window canvas, menu (per D2) with File › Open (Ctrl+O / ⌘O where the browser lets the page take it) and View › Reset View ("0")
+- [ ] Empty state: centred prompt to open or drop a photo, with an Open… button
+- [ ] File › Open through a hidden `<input type="file" accept="image/jpeg,image/png,image/heic">`
+- [ ] Drop anywhere on the page replaces the current photo; any file is accepted so an unsupported one gets a plain message (full error UX is US-12, phase-04)
+- [ ] Tab title = file name
+- [ ] Playwright UI tests in all three engines: empty state shows the prompt; opening a fixture via the file input sets the title and shows the default view; a synthetic drop opens a photo
+
+### T7: Input mapping (implements US-02, US-03, US-05)
+Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
+
+- [ ] Pointer drag (Pointer Events with pointer capture) → `Camera.drag`; release velocity → inertia, run by `requestAnimationFrame` only while `viewer.isAnimating`, its first tick timed from the release event's `timeStamp`
+- [ ] Release without movement → no inertia (the core's still-time rule)
+- [ ] Wheel and pinch → `Camera.zoom` per the T1 rows; `preventDefault` so the page itself never scrolls or zooms
+- [ ] Reset: View › Reset View, "0" and double-click
+- [ ] No viewing constants in `app/`; all come from the core
+- [ ] Tests: input conversion unit tests (in the browser); Playwright: drag direction and reset, double-click and menu reset, wheel zoom, in all three engines
+
+### T8: Phase verification
+- [ ] Create VERIFICATION.md: for each scenario in the coverage table, the evidence per engine, the result and the date
+- [ ] Manual checks for the owner in Chrome, Firefox and Safari: drag feel, inertia stop time, trackpad pinch, mouse-wheel step, trackpad scroll-zoom speed, drop from Finder, and a side-by-side look against the macOS app on the same fixture
+- [ ] Mirror results into the ROADMAP.md matrix. US-01, 02, 03 and 05 stay "In progress" until phase-05 (Windows) also passes.

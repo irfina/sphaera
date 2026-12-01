@@ -1,15 +1,15 @@
 # Shared fixtures
 
-Test data that both apps run against, so the macOS and Windows cores and renderers can be checked for parity (ARCHITECTURE.md §2). Everything here is synthetic: no third-party photos, ever.
+Test data that both apps run against, so the macOS, web and Windows cores and renderers can be checked for parity (ARCHITECTURE.md §2). Everything here is synthetic: no third-party photos, ever.
 
 | Path | What | Used by |
 |---|---|---|
-| `core-cases/camera.json` | Camera cases: drag, wheel, pinch, inertia step, release velocity, default view, keyboard (`keyTurn`, `keyZoom`) and the partial-panorama coverage clamp (`coverage`). Also the constants table from camera.md §2, so each core can assert its own copy matches. | Core tests (macOS T4, Windows phase-03) |
-| `core-cases/projection.json` | Pixel → (λ, φ) → (u, v) cases from projection.md §7; `partialCases` add a crop area (§6) | Renderer checks (macOS phase-01 T6 and phase-02 T6, Windows phase-03/04) |
-| `core-cases/detection.json` | Size + GPano fields → panorama (full or partial, with its crop in degrees) or flat (detection.md) | Core tests (macOS phase-02 T3, Windows phase-04) |
-| `core-cases/folder.json` | Natural sort, folder membership and next/previous stepping (folder.md) | Core tests (macOS phase-02 T4, Windows phase-04) |
+| `core-cases/camera.json` | Camera cases: drag, wheel, pinch, inertia step, release velocity, default view, keyboard (`keyTurn`, `keyZoom`) and the partial-panorama coverage clamp (`coverage`). Also the constants table from camera.md §2, so each core can assert its own copy matches. | Core tests (macOS T4, web phase-03, Windows phase-05) |
+| `core-cases/projection.json` | Pixel → (λ, φ) → (u, v) cases from projection.md §7; `partialCases` add a crop area (§6) | Renderer checks (macOS phase-01 T6 and phase-02 T6, web phase-03/04, Windows phase-05/06) |
+| `core-cases/detection.json` | Size + GPano fields → panorama (full or partial, with its crop in degrees) or flat (detection.md) | Core tests (macOS phase-02 T3, web phase-04, Windows phase-06) |
+| `core-cases/folder.json` | Natural sort, folder membership and next/previous stepping (folder.md) | Core tests (macOS phase-02 T4, web phase-04, Windows phase-06) |
 | `panoramas/` | Generated photos: full and partial panoramas, a stretched GPano panorama, the 2:1 ± 1% boundary, and flat photos (one with EXIF orientation 6). Listed with their expected facts in `panoramas/manifest.json`. | Decoder tests (T5), golden renders (T6), manual checks |
-| `golden/` | Reference renders at fixed views, listed in `golden/manifest.json` with the per-pixel tolerance. Recorded by the macOS renderer (T6) and reviewed by eye. | Renderer tests (macOS T6, Windows phase-03) |
+| `golden/` | Reference renders at fixed views, listed in `golden/manifest.json` with the per-pixel tolerance. Recorded by the macOS renderer (T6) and reviewed by eye. | Renderer tests (macOS T6, web phase-03, Windows phase-05) |
 | `tools/make-fixtures.swift` | Generator for `panoramas/` | — |
 
 ## Rules

@@ -1,9 +1,19 @@
 # USER STORIES — Sphaera
 
-> Status: **APPROVED** (2026-11-25).
+> Status: **APPROVED** (2026-11-25). Amended 2026-12-01: web app added (platform rule, web mapping, and scenarios marked *(web)*).
 > Single source of truth for requirements and acceptance criteria. Completion status lives only in each phase's VERIFICATION.md (see ROADMAP.md#traceability-matrix).
 
-**Platform rule:** every scenario applies to **both** the macOS and Windows apps (PRODUCT.md C-4). A story is done only when it has passed verification on both.
+**Platform rule:** every scenario applies to **all three** apps, macOS, Windows and web (PRODUCT.md C-4), except that a scenario marked *(web)* applies only to the web app, and a scenario marked *(desktop)* only to the macOS and Windows apps. A story is done only when it has passed verification on every platform it applies to.
+
+**Web mapping.** In the web app, desktop terms in the scenarios mean:
+
+| Scenario says | Web app |
+|---|---|
+| the app, the window | one browser tab (or browser window) running the app |
+| a menu item such as File › Open | the item of the same name in the app's own menu; its keyboard shortcut works where the browser lets the page handle it |
+| the window title | the tab's title |
+| the save dialog | the browser's save dialog where it offers one to pages. In browsers that don't, "Export as a download" replaces the US-15 scenarios that need a save dialog (export to a chosen location, cancel, cannot be written) |
+| the folder (US-09) | a folder the user opened or dropped, or a set of photos opened or dropped together; see the *(web)* scenarios of US-09 |
 
 **Shared vocabulary** (domain names in ARCHITECTURE.md use these terms):
 
@@ -200,6 +210,17 @@ So that I can review a set quickly.
      When I go to the next photo
      Then the first photo in the sequence is shown
 
+### Scenario: Open a folder or several photos *(web)*
+    Given the web app is open
+     When I choose File › Open Folder… and pick a folder, or drop a folder or several photos onto the tab
+     Then the first supported photo in folder-sequence order is shown in its default view
+      And the folder sequence is those supported photos
+
+### Scenario: A single photo has no sequence *(web)*
+    Given I opened or dropped a single photo file
+     Then next and previous are unavailable
+      And the app says that opening its folder lets me browse the other photos
+
 Tracked in: ROADMAP.md#traceability-matrix
 
 ## US-10: Full screen
@@ -210,7 +231,7 @@ So that it fills my display.
 
 ### Scenario: Enter and leave full screen
     Given a photo is open
-     When I choose View › Full Screen or press the platform's full-screen shortcut
+     When I choose View › Full Screen or press the platform's full-screen shortcut ("F" in the web app)
      Then the view fills the screen with no app chrome
      And when I press Escape, the window returns to its previous size
       But the view direction and FOV are unchanged
@@ -260,6 +281,12 @@ So that I can trust it and don't have to bypass OS warnings.
     Given I have downloaded the Windows installer
      When I run it
      Then Windows shows a verified publisher and no SmartScreen "unrecognized app" block
+
+### Scenario: Open and install the web app *(web)*
+    Given I go to the web app's address
+     Then it loads over HTTPS with no browser security warning
+      And I can install it from the browser as an app
+      And once installed or loaded, it opens and shows photos with no network connection
 
 Tracked in: ROADMAP.md#traceability-matrix
 
@@ -316,6 +343,12 @@ So that I can share or keep a regular photo of one part of the scene.
      When I export the view
      Then the open photo's file is not modified (PRODUCT.md C-6)
       And the view direction and FOV are unchanged
+
+### Scenario: Export as a download *(web)*
+    Given a photo is open in a browser that offers no save dialog to pages
+     When I choose File › Export View…
+     Then the JPEG described in "Export the view to a JPEG file" is downloaded
+      And its file name is the photo's file name with "-view.jpg" in place of its extension
 
 ### Scenario: Cancel the export
     Given the save dialog for File › Export View… is showing
