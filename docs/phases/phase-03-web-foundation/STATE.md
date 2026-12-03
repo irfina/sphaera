@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1, T3 done; T2 and T4 done except Firefox (see Blockers).
-**Resume at:** T5 (WebGL2 renderer). T6 can start too (needs T4, done).
+**Status:** T1, T3 done; T2, T4 and T5 done except Firefox (see Blockers).
+**Resume at:** T6 (page, empty state, File › Open, drag and drop). T7 follows T6.
 
 ## Blockers
 
@@ -21,10 +21,8 @@
 
 ## Notes for later tasks
 
-- T5: Playwright's Chromium runs as Chrome Headless Shell; check which GL backend it uses before trusting a golden failure there (SwiftShader would differ from a GPU).
+- Playwright's Chromium renders WebGL with SwiftShader unless launched with `--use-angle=metal`, which `playwright.config.ts` passes on macOS. On SwiftShader the projection cases and `yaw90-wide` fail (PLAN.md T5). A Linux CI would need a GPU or a decision on SwiftShader.
 - Planting a core file that imports `app/` makes `tsc -b` write `.js` files next to `app/` sources. Delete them if an experiment does this; a normal build never does.
-- T5: the canvas framebuffer isn't sRGB, so the shader encodes its output to sRGB itself (projection.md §11); a renderer without this renders too dark and fails every golden.
-- T5: keep the decoded `ImageBitmap` for re-upload after WebGL context loss (projection.md §11); the macOS renderer drops its pixels after upload, the web one can't.
 - T7 / T8: `WEB_PIXELS_PER_NOTCH`, `WEB_LINES_PER_NOTCH` and `WEB_PINCH_PIXELS_PER_E` are first guesses, like `PRECISE_SCROLL_POINTS_PER_NOTCH` was. Tune them in the manual checks; a change edits camera.md §2, camera.json and every core's table.
 - The macOS sources are the reference for the port: `apps/macos/ViewerCore/Sources/ViewerCore/Domain/` for the core and `apps/macos/Viewer/Rendering/Panorama.metal` for the shader, including the pole fix in commit 178ab76.
 - Archived phase-01/02 documents use the old phase numbers (ROADMAP.md "Renumbered 2026-12-01").
@@ -32,6 +30,8 @@
 - T4–T7: the core API is `apps/web/core/src/index.ts`. Ports return `Result` values and never reject. `Viewer.open(file)` takes the DOM `File` itself (it satisfies `PhotoFile`); decode that same `File`, then `finishLoading`. Intent times are seconds on one clock (`event.timeStamp / 1000`).
 - Phase-04 adds to the core: `coverage`/`CropArea` and the camera.json `coverage` cases, flat content, previews, folder sequence, and the arrow-key/`resized` Viewer intents (the pure `Camera.keyTurn`/`keyZoom` already exist).
 
+- T6: create the renderer with `WebGLPanoramaRenderer.create(canvas)` (null without WebGL2) and pass its `maxTextureSize` to `WorkerPhotoDecoder`. Flow: `viewer.open(file)` → `decoder.decode(file)` → `renderer.upload(image)` → `viewer.finishLoading(request, result)`; if that returns true, `renderer.show(viewer.content, upload)` and `renderer.draw(viewer.view)`; if false (stale), `renderer.release(upload)`. After `show` the renderer owns the upload and its ImageBitmap, keeps it for context loss, and frees it when replaced. A failed `upload` result goes to `finishLoading` as the load error; close the bitmap then.
+- T6 / T8: headless Chromium's scale emulation doesn't reach `devicePixelContentBoxSize`, so the renderer's high-DPI sizing is tested for real only in WebKit. Add "canvas sharp on a Retina display" to the Chrome manual check.
 - T6: `WorkerPhotoDecoder` (app/Imaging) takes `maxTextureSize` from the renderer. The caller owns each returned `ImageBitmap`: close it when `Viewer.finishLoading` returns false (stale), and keep the shown one for context-loss re-upload (T5 note above).
 - Chromium decodes truncated files with an error, but WebKit decodes them silently as partly grey: the integrity checks in `ImageHeader.ts` are what reject them there. `imageOrientation: "none"` is now an alias of `"from-image"` in browsers, so it can't be used to test orientation handling; `"flipY"` can.
 
@@ -44,3 +44,4 @@
 - 2026-12-03  T2 done for Chromium and WebKit: package (typescript 7.0.2, @playwright/test 1.65.2), tsconfigs, dev server, npm scripts, .gitignore, CLAUDE.md commands, core boundary test, browser smoke tests. Fresh-copy check passes. Playwright Firefox fails to launch on macOS 27.2 (Blockers).
 - 2026-12-03  T3 done: web core ported from ViewerCore (Viewpoint, Camera, DragTracker, keyboard mapping, Photo/PhotoInfo/GPano/Panorama, Viewer, ports). Core tests 77/77 (all camera.json groups but `coverage`); build and browser smoke tests pass in Chromium and WebKit. Naming deviations recorded in PLAN.md.
 - 2026-12-03  T4 done for Chromium and WebKit: worker decoder (`createImageBitmap`, header size and limit checks before decoding, integrity checks, EXIF orientation, XMP GPano by namespace URI), 58/58 browser tests. Owner has no Firefox installed (Waiting on owner).
+- 2026-12-03  T5 done for Chromium and WebKit: WebGL2 renderer ported from Panorama.metal (sRGB texture and output encode, §5 gradients and pole samples, anisotropy 16, on-demand drawing, device-pixel canvas, context-loss restore), projection.json on the GPU, all seven full-panorama goldens within the manifest tolerance; 88/88 browser tests. Chromium tests run on the GPU via `--use-angle=metal`.

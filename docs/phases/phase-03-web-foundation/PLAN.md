@@ -105,13 +105,17 @@ Covers scenarios: "Open from the File menu", "Open by drag and drop", "Reset to 
 ### T5: WebGL2 renderer (implements US-02, US-03)
 Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of all US-02 and US-03 scenarios
 
-- [ ] `app/Rendering/`: implements `PanoramaRenderer`. One full-screen triangle; the fragment shader follows projection.md §§1–5, ported from `apps/macos/Viewer/Rendering/Panorama.metal`, including the pole and seam handling and explicit gradients (`textureGrad`)
-- [ ] Texture: `SRGB8_ALPHA8`, mipmapped, `REPEAT` horizontally; anisotropic filtering at `MAX_ANISOTROPY` through `EXT_texture_filter_anisotropic` where present. If an engine lacks it, record the effect on the goldens as a deviation
-- [ ] Canvas sized in device pixels (`devicePixelRatio`), resized with `ResizeObserver`
-- [ ] `projection.json` checked on the GPU: render the cases' rays into an `RGBA32F` target (`EXT_color_buffer_float`) and read them back, the WebGL counterpart of the macOS `projectPoints` kernel
+- [x] `app/Rendering/`: implements `PanoramaRenderer`. One full-screen triangle; the fragment shader follows projection.md §§1–5, ported from `apps/macos/Viewer/Rendering/Panorama.metal`, including the pole and seam handling and explicit gradients (`textureGrad`)
+- [x] Texture: `SRGB8_ALPHA8`, mipmapped, `REPEAT` horizontally; anisotropic filtering at `MAX_ANISOTROPY` through `EXT_texture_filter_anisotropic` where present. If an engine lacks it, record the effect on the goldens as a deviation
+- [x] Canvas sized in device pixels (`devicePixelRatio`), resized with `ResizeObserver`
+- [x] `projection.json` checked on the GPU: render the cases' rays into an `RGBA32F` target (`EXT_color_buffer_float`) and read them back, the WebGL counterpart of the macOS `projectPoints` kernel
 - [ ] Golden tests in all three engines against `shared/fixtures/golden/` with the manifest tolerance, for the full-panorama cases (default, seam, yaw90-wide, zenith, nadir, yaw270-zoomed, seam-minified). A failure is fixed in the shader, not by loosening the tolerance; an engine-specific difference that can't be fixed becomes a deviation here with the owner's agreement
-- [ ] Draw only when the Viewpoint changes or inertia is running; no idle `requestAnimationFrame` loop
-- [ ] WebGL context loss: restore and re-upload on `webglcontextrestored` (a GPU reset in the browser must not leave a black page)
+- [x] Draw only when the Viewpoint changes or inertia is running; no idle `requestAnimationFrame` loop
+- [x] WebGL context loss: restore and re-upload on `webglcontextrestored` (a GPU reset in the browser must not leave a black page)
+
+- Done 2026-12-03 in Chromium and WebKit (`app/Rendering/`, `tests/renderer.spec.ts`; 30 renderer tests, 88/88 browser tests in all); Firefox blocked (STATE.md). All seven golden cases pass in both engines with the manifest tolerance unchanged, and both `projection.json` groups (`cases` and `partialCases`) pass at 1e-4° and 1e-6. Both engines have the anisotropy extension (level 16). Checked by breaking the shader: dropping the sRGB encode, sampling with the sampler's own derivatives, a Metal-style y flip, and a single pole sample each fail the goldens in both engines.
+- Playwright's Chromium runs with `--use-angle=metal` on macOS (`playwright.config.ts`): without it, headless Chromium renders with SwiftShader, a CPU rasteriser, where both `projection.json` groups miss the 1e-4° tolerance and `yaw90-wide` fails (1015 pixels, worst 57). Desktop Chrome on a Mac uses the GPU, as the flag does.
+- The shader carries the §6 crop mapping (checked by `partialCases`) but not flat photos (§9) or tiles (§8): phase-04 (US-06, US-08). The renderer keeps the shown `ImageBitmap` for re-upload after a context loss and closes it when replaced.
 
 ### T6: Page, empty state, File › Open, drag and drop (implements US-01)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty state". Blocked by D2.
