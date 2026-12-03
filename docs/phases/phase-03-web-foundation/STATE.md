@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1 and T3 done; T2 done except Firefox (see Blockers).
-**Resume at:** T4 (decoder adapter). T4 and T5 are independent; T6 needs T4.
+**Status:** T1, T3 done; T2 and T4 done except Firefox (see Blockers).
+**Resume at:** T5 (WebGL2 renderer). T6 can start too (needs T4, done).
 
 ## Blockers
 
@@ -11,7 +11,7 @@
 
 ## Waiting on owner
 
-None.
+- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. Needed before T8, not before T5–T7.
 
 ## Environment (checked 2026-12-03)
 
@@ -32,6 +32,9 @@ None.
 - T4–T7: the core API is `apps/web/core/src/index.ts`. Ports return `Result` values and never reject. `Viewer.open(file)` takes the DOM `File` itself (it satisfies `PhotoFile`); decode that same `File`, then `finishLoading`. Intent times are seconds on one clock (`event.timeStamp / 1000`).
 - Phase-04 adds to the core: `coverage`/`CropArea` and the camera.json `coverage` cases, flat content, previews, folder sequence, and the arrow-key/`resized` Viewer intents (the pure `Camera.keyTurn`/`keyZoom` already exist).
 
+- T6: `WorkerPhotoDecoder` (app/Imaging) takes `maxTextureSize` from the renderer. The caller owns each returned `ImageBitmap`: close it when `Viewer.finishLoading` returns false (stale), and keep the shown one for context-loss re-upload (T5 note above).
+- Chromium decodes truncated files with an error, but WebKit decodes them silently as partly grey: the integrity checks in `ImageHeader.ts` are what reject them there. `imageOrientation: "none"` is now an alias of `"from-image"` in browsers, so it can't be used to test orientation handling; `"flipY"` can.
+
 ## Log
 
 - 2026-12-01  Phase created after the owner added the web app to v1: PRODUCT.md, USER-STORIES.md (web mapping and *(web)* scenarios), ARCHITECTURE.md (web stack) and ROADMAP.md (renumbered; web before Windows) updated. PLAN.md written.
@@ -40,3 +43,4 @@ None.
 - 2026-12-01  T1 done: web rows in camera.md §4/§6/§7, projection.md §11 (WebGL2 port), web folder membership in folder.md §1, spec headers. Three web constants added to camera.md §2, camera.json and ViewerCore; core tests 67/67.
 - 2026-12-03  T2 done for Chromium and WebKit: package (typescript 7.0.2, @playwright/test 1.65.2), tsconfigs, dev server, npm scripts, .gitignore, CLAUDE.md commands, core boundary test, browser smoke tests. Fresh-copy check passes. Playwright Firefox fails to launch on macOS 27.2 (Blockers).
 - 2026-12-03  T3 done: web core ported from ViewerCore (Viewpoint, Camera, DragTracker, keyboard mapping, Photo/PhotoInfo/GPano/Panorama, Viewer, ports). Core tests 77/77 (all camera.json groups but `coverage`); build and browser smoke tests pass in Chromium and WebKit. Naming deviations recorded in PLAN.md.
+- 2026-12-03  T4 done for Chromium and WebKit: worker decoder (`createImageBitmap`, header size and limit checks before decoding, integrity checks, EXIF orientation, XMP GPano by namespace URI), 58/58 browser tests. Owner has no Firefox installed (Waiting on owner).

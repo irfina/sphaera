@@ -94,11 +94,13 @@ A port of ViewerCore's phase-01 types, with the same names (ARCHITECTURE.md §3)
 ### T4: Decoder adapter (implements US-01, US-05)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Reset to the default view" (initial heading)
 
-- [ ] `app/Imaging/`: decode a `File` in a Web Worker with `createImageBitmap(file, { imageOrientation: "from-image", premultiplyAlpha: "none", colorSpaceConversion: "default" })` and transfer the `ImageBitmap` back
-- [ ] Read the pixel size from the PNG IHDR or JPEG SOF header **before** decoding, and reject photos over `MAX_TEXTURE_SIZE` (phase scope) or the projection.md §8 limits
-- [ ] JPEG APP1 reader: find the XMP packet and read GPano `InitialViewHeadingDegrees` and `PoseHeadingDegrees`, matched by namespace URI, not prefix (as the macOS decoder does)
-- [ ] Errors map to the core's decode error values: unsupported format, unreadable, too large. HEIC is "unsupported format" where the browser can't decode it (PRODUCT.md open question 6)
+- [x] `app/Imaging/`: decode a `File` in a Web Worker with `createImageBitmap(file, { imageOrientation: "from-image", premultiplyAlpha: "none", colorSpaceConversion: "default" })` and transfer the `ImageBitmap` back
+- [x] Read the pixel size from the PNG IHDR or JPEG SOF header **before** decoding, and reject photos over `MAX_TEXTURE_SIZE` (phase scope) or the projection.md §8 limits
+- [x] JPEG APP1 reader: find the XMP packet and read GPano `InitialViewHeadingDegrees` and `PoseHeadingDegrees`, matched by namespace URI, not prefix (as the macOS decoder does)
+- [x] Errors map to the core's decode error values: unsupported format, unreadable, too large. HEIC is "unsupported format" where the browser can't decode it (PRODUCT.md open question 6)
 - [ ] Playwright tests in all three engines: every manifest fixture decodes to its size, heading and default view; marker colours read back correctly (orientation, seam edges); the heading fixture opens at yaw 90°; truncated and non-image files fail with the right error
+
+- Done 2026-12-03 in Chromium and WebKit (`tests/decoder.spec.ts`, `tests/imageHeader.spec.ts`; 58/58 with the smoke tests); Firefox blocked (STATE.md). Checked by breaking the decoder: flipping the image fails the marker probes, and without the integrity check WebKit opens truncated JPEGs and PNGs as if whole. Also reads PNG `iTXt` XMP and `eXIf` orientation (no fixture has either). Not covered: HEIC, which has no fixture (no synthetic HEIC can be generated without macOS tools); Chromium and Firefox don't decode it, so it is "unsupported format" there, and Safari's HEIC support is a manual check (T8).
 
 ### T5: WebGL2 renderer (implements US-02, US-03)
 Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of all US-02 and US-03 scenarios
