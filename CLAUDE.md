@@ -7,7 +7,7 @@ Two native apps, Swift on macOS and C# on Windows, plus a TypeScript web app; th
 - Requirements ........... docs/USER-STORIES.md   (acceptance criteria = Gherkin scenarios; every scenario applies to ALL apps unless marked (web)/(desktop))
 - Stack & conventions .... docs/ARCHITECTURE.md   (conventions are binding)
 - Phase order & coverage . docs/ROADMAP.md
-- Current work ........... docs/phases/phase-03-web-foundation/ (STATE.md). Finished phases are in docs/phases/archive/
+- Current work ........... none active: phase-04-web-complete is next (ROADMAP.md), to be created under docs/phases/. Finished phases are in docs/phases/archive/
 
 ## Workflow
 1. Resume from the active phase's STATE.md; update it before stopping.
@@ -57,3 +57,4 @@ Conventional Commits: `<type>(<optional scope>): <imperative summary>`, at most 
 - 2026-11-29  phase-02-macos-complete created.
 - 2026-11-29  phase-02 verified on macOS and moved to docs/phases/archive/.
 - 2026-12-01  Web app added to v1 (PRODUCT.md amended); phases renumbered, phase-03-web-foundation created.
+- 2026-12-03  phase-03 verified on Chromium/Chrome and WebKit/Safari, Firefox an accepted gap carried to phase-04; moved to docs/phases/archive/.

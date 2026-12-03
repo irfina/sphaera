@@ -4,10 +4,10 @@
 > Each scenario needs evidence in Chromium, Firefox and WebKit (Playwright) and the owner's checks in Chrome, Firefox and Safari (PLAN.md).
 > The macOS side of the same stories is phase-01 (archived); Windows is phase-05.
 
-**Phase result:** Not passed (2026-12-03).
+**Phase result:** Passed with an accepted gap: Firefox (2026-12-03).
 - **Chromium and WebKit:** every scenario's automated evidence passes.
 - **Owner's manual checks** W1–W11 pass in Chrome and Safari (2026-12-03), so every scenario passes in Chromium/Chrome and WebKit/Safari.
-- **Firefox is a recorded gap.** The owner decided on 2026-12-03 to verify Chromium and WebKit now and leave Firefox unverified. Playwright's Firefox 159 doesn't launch on this Mac (STATE.md "Blockers"), and there is no Firefox installed for manual checks. Every Firefox cell below stays "Not verified", so the phase can't pass until those cells are filled in.
+- **Firefox is a recorded gap.** The owner decided on 2026-12-03 to verify Chromium and WebKit now and leave Firefox unverified. Playwright's Firefox 159 doesn't launch on this Mac (STATE.md "Blockers"), and there is no Firefox installed for manual checks. Every Firefox cell below stays "Not verified". **The owner accepted this gap on 2026-12-03** after the manual checks passed (PLAN.md "Firefox gap accepted"); Firefox evidence for these scenarios moves to phase-04's verification.
 
 ## Test runs
 
@@ -65,7 +65,7 @@ Start the app from `apps/web` with `npm run build && npm run serve`, then open h
 
 - **Chromium** runs headless with ANGLE's Metal backend, so it uses the GPU. On SwiftShader, the default, the projection cases and `yaw90-wide` fail (PLAN.md T5). A Linux CI would need a GPU or a decision about SwiftShader.
 - **WebKit** stands in for Safari. Real Safari is checked only through W1–W11. WebKit's desktop profile has a device scale of 2, so it also exercises the CSS-pixel versus device-pixel handling.
-- **Firefox:** see the phase result above. When it becomes available, run the full browser suite with `--project=firefox` and do W1–W10 in Firefox. Fill in the Firefox cells; nothing else needs to be redone.
+- **Firefox:** see the phase result above. When it becomes available (phase-04), run the full browser suite with `--project=firefox` and do W1–W10 in Firefox, and record the results in phase-04's VERIFICATION.md.
 
 ## Not verified in this phase
 

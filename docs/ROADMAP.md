@@ -22,6 +22,8 @@ The web app comes before Windows because it can be built and tested on the macOS
 
 phase-05 may run in parallel with phase-03/04: both depend only on phase-02's spec and fixtures.
 
+**Firefox carried into phase-04 (2026-12-03).** phase-03 passed with Firefox as an accepted gap: its Firefox evidence for US-01, 02, 03 and 05 is verified in phase-04 along with phase-04's own stories.
+
 **Renumbered 2026-12-01** when the web phases were added. The archived phase-01 and phase-02 documents use the old numbers: their phase-03, phase-04 and phase-05 are now phase-05 (Windows foundation), phase-06 (Windows complete) and phase-07 (release).
 
 ## Traceability Matrix

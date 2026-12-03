@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T8 done for Chromium/Chrome and WebKit/Safari: every scenario passes, including the owner's manual checks W1–W11 (2026-12-03). Phase **not passed** only because Firefox is a recorded gap.
-**Resume at:** Firefox evidence (Blockers / Waiting on owner): when Playwright Firefox launches, run `npm run test:browser -- --project=firefox`, have the owner do W1–W10 in Firefox, and fill the Firefox cells. Otherwise the owner decides whether to accept the gap.
+**Status:** Phase **passed** with Firefox as an accepted gap (owner, 2026-12-03): every scenario passes in Chromium/Chrome and WebKit/Safari, including W1–W11. Firefox evidence moves to phase-04.
+**Resume at:** archived 2026-12-03. Next: create phase-04-web-complete, carrying the Firefox blocker and evidence (this file's Blockers) into it.
 
 ## Blockers
 
@@ -11,7 +11,7 @@
 
 ## Waiting on owner
 
-- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. **Decided 2026-12-03: recorded as a gap** in VERIFICATION.md; Chromium and WebKit verified now, every Firefox cell "Not verified" until one of these routes is taken.
+- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. **Decided 2026-12-03: recorded as a gap** in VERIFICATION.md; Chromium and WebKit verified now, every Firefox cell "Not verified" until one of these routes is taken. **Gap accepted 2026-12-03:** phase-03 passes without Firefox; Firefox evidence moves to phase-04.
 
 ## Environment (checked 2026-12-03)
 
@@ -52,3 +52,5 @@
 - 2026-12-03  Owner's manual checks begun in Safari: W7 pass; W10 partial (heading fixture faces the green marker). Fixtures open in Safari. Chrome not started.
 - 2026-12-03  Safari manual checks: W1–W5, W7, W9 (via the page's File › Open; Safari keeps ⌘O), W10, W11 (HEIC opens) pass. W6 not yet reported; Chrome W1–W10 to do.
 - 2026-12-03  Manual checks done: Safari W6 pass; Chrome W1–W10 pass. All ten scenarios pass in Chromium/Chrome and WebKit/Safari. Only Firefox remains.
+- 2026-12-03  Owner accepted the Firefox gap: phase-03 passes on Chromium/Chrome and WebKit/Safari. Firefox evidence for US-01/02/03/05 moves to phase-04 (PLAN.md deviation). Waiting on the owner's OK to archive.
+- 2026-12-03  Owner approved archiving; moved to docs/phases/archive/.
