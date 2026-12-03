@@ -2,10 +2,11 @@
 // drop end in `open`, which decodes, uploads and completes the core's load; the page then
 // mirrors the Viewer's state in the title, the empty state and the menus. No viewing logic
 // here: views come from the core and go to the renderer as they are.
-import { Result, type PhotoDecodeError, type Viewer } from "../../core/src/index.ts";
+import { Result, type PhotoDecodeError, type Viewer, type ViewerIntent } from "../../core/src/index.ts";
 import type { WorkerPhotoDecoder } from "../Imaging/WorkerPhotoDecoder.ts";
 import type { WebGLPanoramaRenderer } from "../Rendering/WebGLPanoramaRenderer.ts";
 import type { FileOpening } from "../Files/FileOpening.ts";
+import type { InputTarget } from "./CanvasInput.ts";
 import type { MenuBar, MenuCommand } from "./MenuBar.ts";
 import { cantOpenTitle, decodeErrorMessage } from "./messages.ts";
 
@@ -18,7 +19,11 @@ export interface PageElements {
   readonly alertMessage: HTMLElement;
 }
 
-export class ViewerPage {
+/** The longest step one animation frame may take, in seconds, so a stalled frame (a hidden tab,
+ * a busy main thread) can't make inertia jump. The macOS app clamps its display link the same way. */
+const maxFrameStep = 0.1;
+
+export class ViewerPage implements InputTarget {
   readonly viewer: Viewer;
   readonly renderer: WebGLPanoramaRenderer | null;
   readonly #decoder: WorkerPhotoDecoder | null;
@@ -26,6 +31,9 @@ export class ViewerPage {
   #menu: MenuBar | null = null;
   #files: FileOpening | null = null;
   #fadeAllowed: boolean | null = null;
+  #frameRequest: number | null = null;
+  /** The time of the last inertia tick, or of the release that started it, in milliseconds. */
+  #lastTickTime = 0;
 
   constructor(
     viewer: Viewer,
@@ -61,10 +69,47 @@ export class ViewerPage {
         this.#files?.choose();
         break;
       case "reset":
-        this.viewer.apply({ kind: "reset" });
-        this.#sync();
+        this.apply({ kind: "reset" });
         break;
     }
+  }
+
+  get hasView(): boolean {
+    return this.viewer.view !== null;
+  }
+
+  /** Canvas input (US-02, US-03, US-05) and menu commands: one intent, then the page follows. */
+  apply(intent: ViewerIntent): void {
+    this.viewer.apply(intent);
+    this.#sync();
+  }
+
+  /** Ticks inertia once per animation frame while the core is animating, and only then
+   * (camera.md §5). `time` is the release event's `timeStamp`: `requestAnimationFrame` times are
+   * on the same clock, so the first tick covers exactly the time since release. */
+  animateFrom(time: number): void {
+    if (!this.viewer.isAnimating || this.#frameRequest !== null) return;
+    this.#lastTickTime = time;
+    this.#frameRequest = requestAnimationFrame((now) => this.#tick(now));
+  }
+
+  /** True while inertia frames are being ticked, for tests. */
+  get isAnimationRunning(): boolean {
+    return this.#frameRequest !== null;
+  }
+
+  #tick(now: number): void {
+    this.#frameRequest = null;
+    if (!this.viewer.isAnimating) return;
+    const dt = Math.min(Math.max((now - this.#lastTickTime) / 1000, 0), maxFrameStep);
+    this.#lastTickTime = now;
+    this.apply({ kind: "tick", dt });
+    if (this.viewer.isAnimating) this.#frameRequest = requestAnimationFrame((next) => this.#tick(next));
+  }
+
+  #stopAnimation(): void {
+    if (this.#frameRequest !== null) cancelAnimationFrame(this.#frameRequest);
+    this.#frameRequest = null;
   }
 
   /** File › Open and drop both end here (US-01). The new photo replaces the current one in its
@@ -112,7 +157,8 @@ export class ViewerPage {
 
     root.dataset["state"] = photo ? "showing" : "empty";
     root.dataset["loading"] = state.kind === "loading" ? "yes" : "no";
-    document.title = photo ? photo.info.fileName : "Sphaera";
+    const title = photo ? photo.info.fileName : "Sphaera";
+    if (document.title !== title) document.title = title;
 
     if (this.renderer) {
       // Opening the first photo: the prompt says what is happening instead.
@@ -133,6 +179,8 @@ export class ViewerPage {
       this.#menu?.setFadeAllowed(fadeAllowed);
     }
 
+    // A new drag, a reset or an open cancels inertia in the core; the frames stop with it.
+    if (!viewer.isAnimating) this.#stopAnimation();
     if (viewer.view) this.renderer?.draw(viewer.view);
   }
 }

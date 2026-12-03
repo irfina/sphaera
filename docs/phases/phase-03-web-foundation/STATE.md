@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1, T3 done; T2, T4, T5 and T6 done except Firefox (see Blockers).
-**Resume at:** T7 (input mapping on the canvas), then T8.
+**Status:** T1, T3 done; T2, T4, T5, T6 and T7 done except Firefox (see Blockers).
+**Resume at:** T8 (phase verification); needs the owner's answer under "Waiting on owner" first.
 
 ## Blockers
 
@@ -11,7 +11,7 @@
 
 ## Waiting on owner
 
-- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. Needed before T8, not before T5–T7.
+- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. Needed before T8.
 
 ## Environment (checked 2026-12-03)
 
@@ -30,8 +30,8 @@
 - T4–T7: the core API is `apps/web/core/src/index.ts`. Ports return `Result` values and never reject. `Viewer.open(file)` takes the DOM `File` itself (it satisfies `PhotoFile`); decode that same `File`, then `finishLoading`. Intent times are seconds on one clock (`event.timeStamp / 1000`).
 - Phase-04 adds to the core: `coverage`/`CropArea` and the camera.json `coverage` cases, flat content, previews, folder sequence, and the arrow-key/`resized` Viewer intents (the pure `Camera.keyTurn`/`keyZoom` already exist).
 
-- T7: `ViewerPage` (app/UI) owns the open flow and mirrors the Viewer (`#sync`: title, empty state, menus, `renderer.draw(view)`). Canvas input should go through the page the same way, as Viewer intents followed by a sync; View › Reset View and "0" already do (`page.command("reset")`). Double-click reset is T7. Shortcuts are ignored while the alert is open.
-- T8: add to the manual checks: "canvas sharp on a Retina display" in Chrome (headless Chromium's scale emulation doesn't reach `devicePixelContentBoxSize`), whether ⌘O / Ctrl+O reaches the page in each browser, and dropping a photo from Finder.
+- `ViewerPage` (app/UI) owns the open flow and mirrors the Viewer (`#sync`: title, empty state, menus, `renderer.draw(view)`). All input goes through `page.apply(intent)`; `CanvasInput` wires the canvas, and `page.animateFrom(time)` ticks inertia. Phase-04's arrow keys can reuse `animateFrom` from the key-down `timeStamp`. Shortcuts are ignored while the alert is open; the modal alert also makes the canvas inert.
+- T8: add to the manual checks: whether a trackpad pinch in real Safari zooms once per gesture (WebKit may also send ctrl-wheel; the adapter ignores those during a gesture), that double-click resets without first nudging the view, the grab cursor, "canvas sharp on a Retina display" in Chrome (headless Chromium's scale emulation doesn't reach `devicePixelContentBoxSize`), whether ⌘O / Ctrl+O reaches the page in each browser, and dropping a photo from Finder.
 - `.claude/launch.json` (untracked) starts the dev server for the desktop app's browser pane on port 4360.
 - Chromium decodes truncated files with an error, but WebKit decodes them silently as partly grey: the integrity checks in `ImageHeader.ts` are what reject them there. `imageOrientation: "none"` is now an alias of `"from-image"` in browsers, so it can't be used to test orientation handling; `"flipY"` can.
 
@@ -46,3 +46,4 @@
 - 2026-12-03  T4 done for Chromium and WebKit: worker decoder (`createImageBitmap`, header size and limit checks before decoding, integrity checks, EXIF orientation, XMP GPano by namespace URI), 58/58 browser tests. Owner has no Firefox installed (Waiting on owner).
 - 2026-12-03  T5 done for Chromium and WebKit: WebGL2 renderer ported from Panorama.metal (sRGB texture and output encode, §5 gradients and pole samples, anisotropy 16, on-demand drawing, device-pixel canvas, context-loss restore), projection.json on the GPU, all seven full-panorama goldens within the manifest tolerance; 88/88 browser tests. Chromium tests run on the GPU via `--use-angle=metal`.
 - 2026-12-03  T6 done for Chromium and WebKit: page with full-window canvas, fading File/View menu bar, empty state, File › Open (menu, shortcut, button), drop anywhere, alert naming the file and reason, tab title; 110/110 browser tests. Shader-in-TS deviation recorded for T5.
+- 2026-12-03  T7 done for Chromium and WebKit: canvas input (pointer drag with capture, inertia ticked by `requestAnimationFrame` only while animating, wheel and pinch per the camera.md §6 web rows including Safari gestures, double-click reset), conversions tested in the page; 132/132 browser tests, core 77/77. Mutation checks recorded in PLAN.md.

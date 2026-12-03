@@ -33,6 +33,10 @@ html, body {
 
 html[data-state="empty"] #view { visibility: hidden; }
 
+/* The scene follows the pointer like a grabbed object (camera.md §4). */
+html[data-state="showing"] #view { cursor: grab; }
+html[data-state="showing"] #view.dragging { cursor: grabbing; }
+
 /* Menu bar */
 
 #menubar {

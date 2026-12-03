@@ -137,12 +137,16 @@ Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty sta
 ### T7: Input mapping (implements US-02, US-03, US-05)
 Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 
-- [ ] Pointer drag (Pointer Events with pointer capture) → `Camera.drag`; release velocity → inertia, run by `requestAnimationFrame` only while `viewer.isAnimating`, its first tick timed from the release event's `timeStamp`
-- [ ] Release without movement → no inertia (the core's still-time rule)
-- [ ] Wheel and pinch → `Camera.zoom` per the T1 rows; `preventDefault` so the page itself never scrolls or zooms
-- [ ] Reset: View › Reset View, "0" and double-click
-- [ ] No viewing constants in `app/`; all come from the core
+- [x] Pointer drag (Pointer Events with pointer capture) → `Camera.drag`; release velocity → inertia, run by `requestAnimationFrame` only while `viewer.isAnimating`, its first tick timed from the release event's `timeStamp`
+- [x] Release without movement → no inertia (the core's still-time rule)
+- [x] Wheel and pinch → `Camera.zoom` per the T1 rows; `preventDefault` so the page itself never scrolls or zooms
+- [x] Reset: View › Reset View, "0" and double-click
+- [x] No viewing constants in `app/`; all come from the core
 - [ ] Tests: input conversion unit tests (in the browser); Playwright: drag direction and reset, double-click and menu reset, wheel zoom, in all three engines
+
+- Done 2026-12-03 in Chromium and WebKit (`app/UI/InputMapping.ts`, `app/UI/CanvasInput.ts`, `ViewerPage.apply`/`animateFrom`, `tests/input.spec.ts`; 11 input tests, 132/132 browser tests in all); Firefox blocked (STATE.md). The conversions run in the page from the built module. Beyond the list: yaw wrap past 360°, both pitch limits, both FOV limits, a new drag and "0" each stopping inertia, Safari gesture events (synthetic: Playwright can't pinch), and no effect with no photo open.
+- Checked by breaking the adapter: the wheel sign flipped, no inertia loop, no `preventDefault` on `wheel`, the drag measured in device pixels (fails in WebKit, whose profile has device scale 2), no double-click reset, and the gesture scale taken as is instead of as a ratio each fail tests.
+- Adapter choices: wheel and gesture events are taken on the window, so nothing over the menu bar or empty state scrolls or zooms the page, but only those over the canvas zoom. A `ctrlKey` wheel during a Safari gesture is ignored, in case WebKit sends a pinch both ways. `pointercancel` ends a drag like a release. An inertia frame advances at most 0.1 s, the macOS display link's clamp; it is a frame-timing guard, not a camera.md constant. Each inertia tick draws on the next frame (the renderer draws on demand), one frame behind, as before T7.
 
 ### T8: Phase verification
 - [ ] Create VERIFICATION.md: for each scenario in the coverage table, the evidence per engine, the result and the date
