@@ -2,17 +2,16 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1–T7 done (T2, T4–T7 except Firefox). T8: VERIFICATION.md written; phase **not passed**: manual checks W1–W11 pending, Firefox a recorded gap.
-**Resume at:** T8: record the owner's W1–W11 results in VERIFICATION.md (Chrome, Safari); tune camera.md §2 first if a feel check fails. Then fill the Firefox cells once evidence exists.
+**Status:** T1–T8 done for Chromium/Chrome and WebKit/Safari: every scenario passes, including the owner's manual checks W1–W11 (2026-12-03). Phase **not passed** only because Firefox is a recorded gap.
+**Resume at:** Firefox evidence (Blockers / Waiting on owner): when Playwright Firefox launches, run `npm run test:browser -- --project=firefox`, have the owner do W1–W10 in Firefox, and fill the Firefox cells. Otherwise the owner decides whether to accept the gap.
 
 ## Blockers
 
-- **Playwright Firefox won't launch** (found in T2, 2026-12-03). Firefox 159 from Playwright 1.65.2 prints "Could not find profile folder" and exits with code 1, on any `-profile` folder and with `-CreateProfile`, inside and outside the shell sandbox, after `npx playwright install --force firefox`. Chromium (headless shell 159) and WebKit 27.2 run fine. Likely this Firefox build vs macOS 27.2. Not yet tried: a newer Playwright release, or running headed. Until fixed, Firefox evidence for VERIFICATION.md has to come from the owner's manual checks in a real Firefox.
+- **Playwright Firefox won't launch** (found in T2, 2026-12-03). Firefox 159 from Playwright 1.65.2 prints "Could not find profile folder" and exits with code 1, on any `-profile` folder and with `-CreateProfile`, inside and outside the shell sandbox, after `npx playwright install --force firefox`. Chromium (headless shell 159) and WebKit 27.2 run fine. Likely this Firefox build vs macOS 27.2. Headed (`headless: false`, 2026-12-03, inside the shell sandbox) also fails at launch, differently: "sandbox_extension_issue_file_to_process failed for …/plugin-container.app: 1 (Operation not permitted)", then a GPU Helper `_LSModifyNotification` error -50. Not yet tried: headed outside the shell sandbox, or a newer Playwright release. Until fixed, Firefox evidence for VERIFICATION.md has to come from the owner's manual checks in a real Firefox.
 
 ## Waiting on owner
 
 - **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. **Decided 2026-12-03: recorded as a gap** in VERIFICATION.md; Chromium and WebKit verified now, every Firefox cell "Not verified" until one of these routes is taken.
-- **Manual checks W1–W11** in Chrome and Safari (VERIFICATION.md), from 2026-12-03.
 
 ## Environment (checked 2026-12-03)
 
@@ -49,3 +48,7 @@
 - 2026-12-03  T6 done for Chromium and WebKit: page with full-window canvas, fading File/View menu bar, empty state, File › Open (menu, shortcut, button), drop anywhere, alert naming the file and reason, tab title; 110/110 browser tests. Shader-in-TS deviation recorded for T5.
 - 2026-12-03  T7 done for Chromium and WebKit: canvas input (pointer drag with capture, inertia ticked by `requestAnimationFrame` only while animating, wheel and pinch per the camera.md §6 web rows including Safari gestures, double-click reset), conversions tested in the page; 132/132 browser tests, core 77/77. Mutation checks recorded in PLAN.md.
 - 2026-12-03  T8: owner chose to record Firefox as a gap. VERIFICATION.md written at `fdbe4b1` (core 77/77; browser 132/132 in Chromium and WebKit; Firefox fails at launch). 4 of 10 scenarios pass in both engines; 6 wait on manual checks W1–W11. Phase not passed.
+- 2026-12-03  Firefox retried headed: still fails at launch, with a sandbox-extension error (Blockers). Phase still waits on W1–W11.
+- 2026-12-03  Owner's manual checks begun in Safari: W7 pass; W10 partial (heading fixture faces the green marker). Fixtures open in Safari. Chrome not started.
+- 2026-12-03  Safari manual checks: W1–W5, W7, W9 (via the page's File › Open; Safari keeps ⌘O), W10, W11 (HEIC opens) pass. W6 not yet reported; Chrome W1–W10 to do.
+- 2026-12-03  Manual checks done: Safari W6 pass; Chrome W1–W10 pass. All ten scenarios pass in Chromium/Chrome and WebKit/Safari. Only Firefox remains.
