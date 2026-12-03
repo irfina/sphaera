@@ -1,0 +1,12 @@
+{
+  // The pure core (ARCHITECTURE.md §2): ECMAScript built-ins only. No DOM lib and no
+  // @types packages, so a Web or Node API used here fails to type-check.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "lib": ["ES2023"],
+    "rootDir": ".",
+    "outDir": "../dist/core"
+  },
+  "include": ["src"]
+}

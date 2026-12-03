@@ -1,0 +1,9 @@
+{
+  // Playwright tests: type-checked only; Playwright compiles them itself when it runs.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "noEmit": true
+  },
+  "include": [".", "../playwright.config.ts"]
+}

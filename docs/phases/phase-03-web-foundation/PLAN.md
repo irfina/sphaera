@@ -44,7 +44,7 @@ None yet.
 - ~~**D1: Dev dependencies (blocks T2).**~~ Resolved 2026-12-01: the owner approved both `typescript` and `@playwright/test` as dev dependencies.
   Was: CLAUDE.md requires asking before adding a third-party dependency. ARCHITECTURE.md §1 proposes exactly two, both dev-only, neither shipped to users:
   - `typescript`: the compiler (`tsc`), for type checking and emitting the ES modules the browser loads.
-  - `@playwright/test`: runs renderer, decoder and UI tests in real Chromium, Firefox and WebKit. `npx playwright install` downloads the three browser builds (about 500 MB, into `~/Library/Caches/ms-playwright`).
+  - `@playwright/test`: runs renderer, decoder and UI tests in real Chromium, Firefox and WebKit. `npx playwright install` downloads the three browser builds (about 500 MB, into `~/Library/Caches/ms-playwright`; 1.2 GB in practice, T2).
   Without Playwright, renderer and UI tests could not run in Firefox or WebKit, and the golden-image checks would be manual. Recommendation: **approve both**, versions pinned in `package-lock.json`.
 - ~~**D2: Where the menu lives (blocks T6).**~~ Resolved 2026-12-01: option (a), a thin File/View menu bar that fades out over the photo.
   Was: A browser page has no OS menu bar, but the stories name File › Open, View › Reset View and so on (USER-STORIES.md "Web mapping"). Options: (a) a thin menu bar across the top with File and View menus, which fades out over the photo while it isn't being used and comes back on pointer movement near the top or Alt; (b) a single "⋯" button that opens a menu. Recommendation: **(a)**: it matches the menu names in the stories and the desktop apps, and keeps "the photo is the interface" (PRODUCT.md principle 3).
@@ -64,16 +64,19 @@ Spec first (CLAUDE.md workflow rule 5). These add the web adapter's conversions;
 - [x] New constants `WEB_PIXELS_PER_NOTCH` (100), `WEB_LINES_PER_NOTCH` (3) and `WEB_PINCH_PIXELS_PER_E` (100) in camera.md §2, `camera.json`'s constants table and ViewerCore's `CameraConstants`, so every core keeps one table. ViewerCore tests 67/67.
 
 ### T2: Web project scaffold (implements: setup for US-01, US-02, US-03, US-05)
-Covers scenarios: none directly (prerequisite). Blocked by D1.
+Covers scenarios: none directly (prerequisite).
 
-- [ ] `apps/web/package.json` (private, `"type": "module"`, Node ≥ 24) with `typescript` and `@playwright/test` as devDependencies; `package-lock.json` committed
-- [ ] `apps/web/core/tsconfig.json`: strict, `erasableSyntaxOnly`, `lib: ["ES2023"]` with no `DOM`, so Web APIs don't type-check in the core (ARCHITECTURE.md §2)
-- [ ] `apps/web/app/tsconfig.json`: strict, `lib` with `DOM`, references the core; emits ES modules to `apps/web/dist/` (git-ignored)
-- [ ] `apps/web/tools/serve.mjs`: a dependency-free static server for `apps/web/` and read-only access to `shared/fixtures/` (for tests), bound to 127.0.0.1
-- [ ] npm scripts: `build` (tsc -b), `test:core` (`node --test core/tests`), `test:browser` (playwright test), `serve`
-- [ ] `.gitignore`: `apps/web/node_modules/`, `apps/web/dist/`, Playwright reports
-- [ ] Add the web commands to CLAUDE.md "Commands"
-- [ ] Fresh-clone check: `npm ci`, build and both test scripts pass with no untracked files
+- [x] `apps/web/package.json` (private, `"type": "module"`, Node ≥ 24) with `typescript` 7.0.2 and `@playwright/test` 1.65.2 as exact devDependencies; `package-lock.json` committed
+- [x] `tsconfig.base.json` (strict, `erasableSyntaxOnly`, `rewriteRelativeImportExtensions`, `types: []`); `core/tsconfig.json` with `lib: ["ES2023"]` only, so DOM and Node APIs don't type-check in the core (checked with a planted `document` and `process`)
+- [x] `app/tsconfig.json` (DOM lib, references the core) emitting ES modules to `dist/app`, mirroring the source folders so `../core/src/…` imports resolve to `dist/core/src/…`; `core/tests/tsconfig.json` and `tests/tsconfig.json` type-check the tests without emitting
+- [x] `tools/serve.mjs`: dependency-free static server for `apps/web/` and, read-only at `/shared/`, the repository's `shared/` folder; 127.0.0.1 only; refuses paths outside both roots (smoke test)
+- [x] npm scripts: `build` (`tsc -b` plus the two test type-checks), `test:core` (`node --test`), `test:browser` (`playwright test`, which builds and starts the server), `serve`
+- [x] `.gitignore`: `node_modules/`, `apps/web/dist/`, Playwright output, `*.tsbuildinfo`
+- [x] Web commands in CLAUDE.md "Commands"
+- [x] Boundary test (`core/tests/boundary.test.ts`, from T3's list): no core source imports from outside `core/`. Checked against a planted bare, named, re-export and dynamic import; the first version missed the bare `import "…"` form and was fixed.
+- [x] Smoke tests (`tests/smoke.spec.ts`): the app module loads without errors and WebGL2 is available; fixtures are served; traversal is refused
+- [x] Fresh-copy check (2026-12-03, copy of the tracked and new files): `npm ci`, build and core tests pass; browser tests 6/6 in Chromium and WebKit; no untracked files beyond the ignored `dist/`, `node_modules/`, `test-results/`
+- [ ] **Firefox:** Playwright's Firefox 159 build exits at launch with "Could not find profile folder" on this Mac (macOS 27.2), even launched directly with an existing profile folder, outside the shell sandbox, and after a forced reinstall. The two smoke tests that don't open a page pass in the Firefox project. See STATE.md "Blockers".
 
 ### T3: Web core (implements US-02, US-03, US-05)
 Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
@@ -86,7 +89,7 @@ A port of ViewerCore's phase-01 types, with the same names (ARCHITECTURE.md §3)
 - [ ] `Viewer` aggregate: `empty` / `loading` / `showing`; `open` returns a load request and `finishLoading` completes it; a failed load keeps the previous state; a late result from an earlier open is ignored
 - [ ] Ports as TypeScript interfaces: `PhotoDecoder`, `PanoramaRenderer`
 - [ ] Tests (`node --test`): every `camera.json` case except `coverage`; the constants table against the code; the Viewer state machine (mirroring `ViewerTests.swift`)
-- [ ] Boundary test: no file under `core/src` imports from outside `core/` (the tsconfig `lib` covers the DOM types)
+- [x] Boundary test: no file under `core/src` imports from outside `core/` (done in T2)
 
 ### T4: Decoder adapter (implements US-01, US-05)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Reset to the default view" (initial heading)

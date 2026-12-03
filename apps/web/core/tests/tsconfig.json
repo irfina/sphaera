@@ -1,0 +1,11 @@
+{
+  // Type-checks the core tests. Node runs them straight from .ts (type stripping), so
+  // nothing is emitted. node-test.d.ts declares the little of Node they use, instead of
+  // depending on @types/node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "noEmit": true
+  },
+  "include": [".", "../src"]
+}

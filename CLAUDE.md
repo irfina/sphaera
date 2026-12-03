@@ -25,7 +25,13 @@ macOS (run from the repo root; Xcode 16 or later):
 - Shaders need the Metal Toolchain, which Xcode doesn't install: `xcodebuild -downloadComponent MetalToolchain` (once per Xcode version).
 - Re-record golden renders (`shared/fixtures/golden/`) only after an intended rendering change: prefix the app-tests command with `TEST_RUNNER_SPHAERA_RECORD_GOLDEN=1`, review the PNGs by eye, then commit.
 
-Web: to be defined in phase-03 T2.
+Web (run from `apps/web`; Node 24 or later):
+- Install:    `npm ci`, then once per Playwright version `npx playwright install chromium firefox webkit` (about 1.2 GB, in `~/Library/Caches/ms-playwright`)
+- Build:      `npm run build` (type-checks everything, emits to `dist/`)
+- Core tests: `npm run test:core`
+- Browser tests: `npm run test:browser` (builds first; Chromium, Firefox and WebKit; add `-- --project=chromium` for one engine)
+- Serve:      `npm run build && npm run serve`, then open http://127.0.0.1:4360/
+- Only `typescript` and `@playwright/test` are dependencies (phase-03 D1). Core tests declare the Node APIs they use in `core/tests/node-test.d.ts` rather than adding `@types/node`.
 
 Windows: to be defined in phase-05.
 

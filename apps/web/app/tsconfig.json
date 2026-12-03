@@ -1,0 +1,13 @@
+{
+  // The browser app: adapters and UI. Emitted as ES modules to dist/app, mirroring this
+  // folder, so its relative imports of ../core/src/… resolve to dist/core/src/….
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "rootDir": ".",
+    "outDir": "../dist/app"
+  },
+  "include": ["."],
+  "references": [{ "path": "../core" }]
+}

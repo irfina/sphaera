@@ -1,0 +1,19 @@
+{
+  "name": "sphaera-web",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -b && tsc -p core/tests && tsc -p tests",
+    "test:core": "node --test \"core/tests/**/*.test.ts\"",
+    "test:browser": "playwright test",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "7.0.2"
+  }
+}

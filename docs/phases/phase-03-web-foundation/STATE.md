@@ -2,24 +2,27 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1 done.
-**Resume at:** T2 (web project scaffold). All tasks are unblocked.
+**Status:** T1 done; T2 done except Firefox (see Blockers).
+**Resume at:** T3 (web core).
 
 ## Blockers
 
-None.
+- **Playwright Firefox won't launch** (found in T2, 2026-12-03). Firefox 159 from Playwright 1.65.2 prints "Could not find profile folder" and exits with code 1, on any `-profile` folder and with `-CreateProfile`, inside and outside the shell sandbox, after `npx playwright install --force firefox`. Chromium (headless shell 159) and WebKit 27.2 run fine. Likely this Firefox build vs macOS 27.2. Not yet tried: a newer Playwright release, or running headed. Until fixed, Firefox evidence for VERIFICATION.md has to come from the owner's manual checks in a real Firefox.
 
 ## Waiting on owner
 
 None.
 
-## Environment (checked 2026-12-01)
+## Environment (checked 2026-12-03)
 
 - macOS 27.2, Apple Silicon; Node 24.14.0, npm 11.13.0
-- Playwright browsers not installed yet (T2)
+- Playwright 1.65.2 browsers installed 2026-12-03: Chrome Headless Shell 159, Firefox 159 (does not launch, see Blockers), WebKit 27.2; 1.2 GB in `~/Library/Caches/ms-playwright`
+- TypeScript resolved to 7.0.2 (the native compiler); `tsc -b` with project references, `erasableSyntaxOnly` and `rewriteRelativeImportExtensions` all work
 
 ## Notes for later tasks
 
+- T5: Playwright's Chromium runs as Chrome Headless Shell; check which GL backend it uses before trusting a golden failure there (SwiftShader would differ from a GPU).
+- Planting a core file that imports `app/` makes `tsc -b` write `.js` files next to `app/` sources. Delete them if an experiment does this; a normal build never does.
 - T5: the canvas framebuffer isn't sRGB, so the shader encodes its output to sRGB itself (projection.md §11); a renderer without this renders too dark and fails every golden.
 - T5: keep the decoded `ImageBitmap` for re-upload after WebGL context loss (projection.md §11); the macOS renderer drops its pixels after upload, the web one can't.
 - T7 / T8: `WEB_PIXELS_PER_NOTCH`, `WEB_LINES_PER_NOTCH` and `WEB_PINCH_PIXELS_PER_E` are first guesses, like `PRECISE_SCROLL_POINTS_PER_NOTCH` was. Tune them in the manual checks; a change edits camera.md §2, camera.json and every core's table.
@@ -32,3 +35,4 @@ None.
 - 2026-12-01  D1 resolved: owner approved `typescript` and `@playwright/test` as dev dependencies.
 - 2026-12-01  D2 resolved: fading File/View menu bar (option a).
 - 2026-12-01  T1 done: web rows in camera.md §4/§6/§7, projection.md §11 (WebGL2 port), web folder membership in folder.md §1, spec headers. Three web constants added to camera.md §2, camera.json and ViewerCore; core tests 67/67.
+- 2026-12-03  T2 done for Chromium and WebKit: package (typescript 7.0.2, @playwright/test 1.65.2), tsconfigs, dev server, npm scripts, .gitignore, CLAUDE.md commands, core boundary test, browser smoke tests. Fresh-copy check passes. Playwright Firefox fails to launch on macOS 27.2 (Blockers).
