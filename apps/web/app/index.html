@@ -1,10 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-state="empty">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
     <title>Sphaera</title>
+    <link rel="stylesheet" href="styles.css">
     <script type="module" src="../dist/app/main.js"></script>
   </head>
-  <body></body>
+  <body>
+    <!-- The photo is the interface (PRODUCT.md principle 3): one window-sized canvas, with the
+         menu bar (phase-03 D2) and the empty state over it. -->
+    <canvas id="view" aria-label="Panorama view"></canvas>
+
+    <header id="menubar" role="menubar" aria-label="Sphaera">
+      <div class="menu">
+        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" id="menu-file">File</button>
+        <div role="menu" aria-labelledby="menu-file" hidden>
+          <button type="button" role="menuitem" data-command="open">Open…<kbd data-shortcut="O"></kbd></button>
+        </div>
+      </div>
+      <div class="menu">
+        <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" id="menu-view">View</button>
+        <div role="menu" aria-labelledby="menu-view" hidden>
+          <button type="button" role="menuitem" data-command="reset">Reset View<kbd>0</kbd></button>
+        </div>
+      </div>
+    </header>
+
+    <main id="empty-state">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="24" cy="24" rx="20" ry="20" />
+        <ellipse cx="24" cy="24" rx="8" ry="20" />
+        <path d="M4 24h40" />
+      </svg>
+      <h1 id="empty-title">Open a 360° photo</h1>
+      <p id="empty-hint">Choose File › Open, or drop a photo here.</p>
+      <button type="button" id="empty-open" data-command="open">Open…</button>
+    </main>
+
+    <div id="drop-target" hidden>Drop to open</div>
+
+    <input type="file" id="open-input" accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif" hidden>
+
+    <dialog id="alert" aria-labelledby="alert-title" aria-describedby="alert-message">
+      <form method="dialog">
+        <h2 id="alert-title"></h2>
+        <p id="alert-message"></p>
+        <button type="submit" autofocus>OK</button>
+      </form>
+    </dialog>
+  </body>
 </html>

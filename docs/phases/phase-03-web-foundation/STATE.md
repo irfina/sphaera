@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1, T3 done; T2, T4 and T5 done except Firefox (see Blockers).
-**Resume at:** T6 (page, empty state, File › Open, drag and drop). T7 follows T6.
+**Status:** T1, T3 done; T2, T4, T5 and T6 done except Firefox (see Blockers).
+**Resume at:** T7 (input mapping on the canvas), then T8.
 
 ## Blockers
 
@@ -30,9 +30,9 @@
 - T4–T7: the core API is `apps/web/core/src/index.ts`. Ports return `Result` values and never reject. `Viewer.open(file)` takes the DOM `File` itself (it satisfies `PhotoFile`); decode that same `File`, then `finishLoading`. Intent times are seconds on one clock (`event.timeStamp / 1000`).
 - Phase-04 adds to the core: `coverage`/`CropArea` and the camera.json `coverage` cases, flat content, previews, folder sequence, and the arrow-key/`resized` Viewer intents (the pure `Camera.keyTurn`/`keyZoom` already exist).
 
-- T6: create the renderer with `WebGLPanoramaRenderer.create(canvas)` (null without WebGL2) and pass its `maxTextureSize` to `WorkerPhotoDecoder`. Flow: `viewer.open(file)` → `decoder.decode(file)` → `renderer.upload(image)` → `viewer.finishLoading(request, result)`; if that returns true, `renderer.show(viewer.content, upload)` and `renderer.draw(viewer.view)`; if false (stale), `renderer.release(upload)`. After `show` the renderer owns the upload and its ImageBitmap, keeps it for context loss, and frees it when replaced. A failed `upload` result goes to `finishLoading` as the load error; close the bitmap then.
-- T6 / T8: headless Chromium's scale emulation doesn't reach `devicePixelContentBoxSize`, so the renderer's high-DPI sizing is tested for real only in WebKit. Add "canvas sharp on a Retina display" to the Chrome manual check.
-- T6: `WorkerPhotoDecoder` (app/Imaging) takes `maxTextureSize` from the renderer. The caller owns each returned `ImageBitmap`: close it when `Viewer.finishLoading` returns false (stale), and keep the shown one for context-loss re-upload (T5 note above).
+- T7: `ViewerPage` (app/UI) owns the open flow and mirrors the Viewer (`#sync`: title, empty state, menus, `renderer.draw(view)`). Canvas input should go through the page the same way, as Viewer intents followed by a sync; View › Reset View and "0" already do (`page.command("reset")`). Double-click reset is T7. Shortcuts are ignored while the alert is open.
+- T8: add to the manual checks: "canvas sharp on a Retina display" in Chrome (headless Chromium's scale emulation doesn't reach `devicePixelContentBoxSize`), whether ⌘O / Ctrl+O reaches the page in each browser, and dropping a photo from Finder.
+- `.claude/launch.json` (untracked) starts the dev server for the desktop app's browser pane on port 4360.
 - Chromium decodes truncated files with an error, but WebKit decodes them silently as partly grey: the integrity checks in `ImageHeader.ts` are what reject them there. `imageOrientation: "none"` is now an alias of `"from-image"` in browsers, so it can't be used to test orientation handling; `"flipY"` can.
 
 ## Log
@@ -45,3 +45,4 @@
 - 2026-12-03  T3 done: web core ported from ViewerCore (Viewpoint, Camera, DragTracker, keyboard mapping, Photo/PhotoInfo/GPano/Panorama, Viewer, ports). Core tests 77/77 (all camera.json groups but `coverage`); build and browser smoke tests pass in Chromium and WebKit. Naming deviations recorded in PLAN.md.
 - 2026-12-03  T4 done for Chromium and WebKit: worker decoder (`createImageBitmap`, header size and limit checks before decoding, integrity checks, EXIF orientation, XMP GPano by namespace URI), 58/58 browser tests. Owner has no Firefox installed (Waiting on owner).
 - 2026-12-03  T5 done for Chromium and WebKit: WebGL2 renderer ported from Panorama.metal (sRGB texture and output encode, §5 gradients and pole samples, anisotropy 16, on-demand drawing, device-pixel canvas, context-loss restore), projection.json on the GPU, all seven full-panorama goldens within the manifest tolerance; 88/88 browser tests. Chromium tests run on the GPU via `--use-angle=metal`.
+- 2026-12-03  T6 done for Chromium and WebKit: page with full-window canvas, fading File/View menu bar, empty state, File › Open (menu, shortcut, button), drop anywhere, alert naming the file and reason, tab title; 110/110 browser tests. Shader-in-TS deviation recorded for T5.

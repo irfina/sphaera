@@ -1,0 +1,225 @@
+/* The page: a window-sized canvas, a thin menu bar that fades over the photo (phase-03 D2),
+   and an empty state. System fonts only: nothing is fetched (PRODUCT.md C-3). */
+
+:root {
+  --background: rgb(31 31 31); /* projection.md §10 BACKGROUND */
+  --text: rgb(235 235 235);
+  --text-dim: rgb(160 160 160);
+  --panel: rgb(44 44 46 / 0.92);
+  --line: rgb(255 255 255 / 0.12);
+  --accent: rgb(10 132 255);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* The canvas takes every gesture; the page itself never scrolls or zooms. */
+  overscroll-behavior: none;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+html[data-state="empty"] #view { visibility: hidden; }
+
+/* Menu bar */
+
+#menubar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 28px;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: opacity 0.4s ease;
+  z-index: 10;
+}
+
+/* Faded over the photo while unused; pointer near the top, Alt or focus brings it back. */
+#menubar.faded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu { position: relative; display: flex; }
+
+#menubar button,
+[role="menu"] button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  cursor: default;
+}
+
+#menubar > .menu > button {
+  padding: 0 10px;
+  margin: 3px 0;
+}
+
+#menubar > .menu > button[aria-expanded="true"],
+#menubar > .menu > button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+[role="menu"] {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 200px;
+  margin-top: 2px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[role="menu"][hidden] { display: none; }
+
+[role="menu"] button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 4px 10px;
+  text-align: left;
+}
+
+[role="menu"] button:hover:not(:disabled),
+[role="menu"] button:focus-visible {
+  background: var(--accent);
+  color: white;
+  outline: none;
+}
+
+[role="menu"] button:disabled { color: var(--text-dim); }
+
+kbd {
+  font: inherit;
+  color: var(--text-dim);
+}
+
+[role="menu"] button:hover:not(:disabled) kbd,
+[role="menu"] button:focus-visible kbd { color: inherit; }
+
+/* Empty state */
+
+#empty-state {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+html:not([data-state="empty"]) #empty-state { display: none; }
+
+#empty-state svg {
+  width: 56px;
+  height: 56px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  margin-bottom: 8px;
+}
+
+#empty-state h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+#empty-state p { margin: 0 0 12px; }
+
+#empty-state button {
+  pointer-events: auto;
+  font: inherit;
+  color: white;
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 16px;
+}
+
+#empty-state button:disabled { display: none; }
+
+/* Drop target */
+
+#drop-target {
+  position: fixed;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: rgb(10 132 255 / 0.12);
+  font-size: 18px;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 20;
+}
+
+#drop-target[hidden] { display: none; }
+
+/* Alert */
+
+#alert {
+  max-width: 360px;
+  padding: 20px;
+  color: var(--text);
+  background: rgb(44 44 46);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+}
+
+#alert::backdrop { background: rgb(0 0 0 / 0.3); }
+
+#alert h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#alert p { margin: 0 0 16px; color: var(--text-dim); }
+
+#alert form { display: flex; flex-direction: column; }
+
+#alert button {
+  align-self: flex-end;
+  min-width: 72px;
+  font: inherit;
+  color: white;
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 16px;
+}

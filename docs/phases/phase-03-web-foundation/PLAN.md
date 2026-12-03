@@ -39,6 +39,8 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 
 - **Web core names where TypeScript can't mirror Swift (T3, 2026-12-03).** §3 asks for the same names in every core. TypeScript has no overloading by argument label, so Swift's `Camera.zoom(_:notches:)` and `zoom(_:pinchScale:)` are `Camera.zoomNotches` and `Camera.zoomPinch`. The core can't name the DOM `File` (§2 boundary), so `Photo` holds a `PhotoFile` (`{ name }`, which a `File` satisfies) where Swift holds a `URL`; `loading` holds that file reference, as in the macOS core (phase-01 deviation). Swift's internal `Viewpoint(clamping:)` is the public `Viewpoint.clamped`, which still can't build an invalid view.
 
+- **Shaders in a TypeScript module (T5, 2026-12-03).** §2's tree says "shaders .glsl". The build is `tsc` only (§1), which can't import a `.glsl` file, and fetching one at run time would make creating the renderer asynchronous and add a request that can fail. The GLSL lives as template strings in `app/Rendering/panoramaShaders.ts`, which also lets the fragment shader and the projection test hook share one `project()` by composition.
+
 ## Decisions needed before starting
 
 - ~~**D1: Dev dependencies (blocks T2).**~~ Resolved 2026-12-01: the owner approved both `typescript` and `@playwright/test` as dev dependencies.
@@ -120,12 +122,17 @@ Covers scenarios: "Yaw wraps around" (no visible seam), and the visual result of
 ### T6: Page, empty state, File › Open, drag and drop (implements US-01)
 Covers scenarios: "Open from the File menu", "Open by drag and drop", "Empty state". Blocked by D2.
 
-- [ ] `app/index.html` and `app/UI/`: full-window canvas, menu (per D2) with File › Open (Ctrl+O / ⌘O where the browser lets the page take it) and View › Reset View ("0")
-- [ ] Empty state: centred prompt to open or drop a photo, with an Open… button
-- [ ] File › Open through a hidden `<input type="file" accept="image/jpeg,image/png,image/heic">`
-- [ ] Drop anywhere on the page replaces the current photo; any file is accepted so an unsupported one gets a plain message (full error UX is US-12, phase-04)
-- [ ] Tab title = file name
+- [x] `app/index.html` and `app/UI/`: full-window canvas, menu (per D2) with File › Open (Ctrl+O / ⌘O where the browser lets the page take it) and View › Reset View ("0")
+- [x] Empty state: centred prompt to open or drop a photo, with an Open… button
+- [x] File › Open through a hidden `<input type="file" accept="image/jpeg,image/png,image/heic">`
+- [x] Drop anywhere on the page replaces the current photo; any file is accepted so an unsupported one gets a plain message (full error UX is US-12, phase-04)
+- [x] Tab title = file name
 - [ ] Playwright UI tests in all three engines: empty state shows the prompt; opening a fixture via the file input sets the title and shows the default view; a synthetic drop opens a photo
+
+- Done 2026-12-03 in Chromium and WebKit (`app/index.html`, `app/styles.css`, `app/UI/`, `app/Files/`, `tests/ui.spec.ts`; 11 UI tests, 110/110 browser tests in all); Firefox blocked (STATE.md). Beyond the list: the File menu, its shortcut and the empty state's button each open the chooser; a failed open shows an alert naming the file and why (the macOS app's wording; "too large" names the browser's texture limit when that was the cause) and keeps the current photo; a damaged first photo leaves the empty state; the menu bar fades over a photo after 2 s and comes back near the top or on Alt; a stale open never reaches the renderer. Without WebGL2 the empty state says so and Open is disabled.
+- Checked by breaking the page: showing a stale open's photo, and a menu bar that never fades, each fail their test. The first version of the stale test checked only the final state and missed the mutation (decodes finish in order, so the old photo flashed and was then replaced); it now records every image the renderer is asked to show.
+- Found in Chromium: clicking a menu item closed the menu before the click landed (Chromium focuses buttons on click and the focus check ran mid-move); the bar now uses `relatedTarget`. WebKit, which doesn't focus buttons on click, never showed it.
+- `window.sphaera` exposes the page's objects for tests; nothing in the app reads it.
 
 ### T7: Input mapping (implements US-02, US-03, US-05)
 Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
