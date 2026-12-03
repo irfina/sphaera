@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** Phase created 2026-12-03. No task started.
-**Resume at:** owner's answers to D1–D3 (PLAN.md "Decisions needed"). T1–T9, T11 and T12 don't wait on them and can start; T10 waits on D1 and T13 on D3.
+**Status:** T1 done 2026-12-03 (spec only, not yet committed). T2–T14 not started.
+**Resume at:** T2. Owner's answers to D1–D3 (PLAN.md "Decisions needed") are still open; T2–T9, T11 and T12 don't wait on them; T10 waits on D1 and T13 on D3.
 
 ## Blockers
 
@@ -33,6 +33,13 @@ Carried from phase-03:
 - `.claude/launch.json` (untracked) starts the dev server for the desktop app's browser pane on port 4360.
 - Planting a core file that imports `app/` makes `tsc -b` write `.js` files next to `app/` sources; delete them after such an experiment.
 
+Added by T1 (projection.md §11, rows "Tile upload", "Preview", "Allocation failure", "Export"):
+
+- Tiles come from one `ImageBitmap` via `UNPACK_SKIP_PIXELS` / `UNPACK_SKIP_ROWS` (WebGL2 ignores `UNPACK_ROW_LENGTH` for `ImageBitmap` sources); reset both to 0 afterwards. Repeated (non-wrapping) edges have no source rectangle in the bitmap: they are built in a typed array from the edge row/column read with an `OffscreenCanvas` 2D context. The `tiled-edge` golden is what proves that path is exact.
+- Tiled textures set `TEXTURE_MAX_LEVEL` = 4. One `getError()` after the whole upload; any error → delete that photo's textures, "not enough memory".
+- Export reuses the renderer's offscreen `RGBA8` path (the golden-test readback in `WebGLPanoramaRenderer.ts`) at the canvas's backing size, then `OffscreenCanvas.convertToBlob` JPEG 0.9. Size limit: `MAX_TEXTURE_SIZE` / `MAX_VIEWPORT_DIMS`, else "The view couldn't be rendered."
+
 ## Log
 
 - 2026-12-03  Phase created after phase-03 passed with Firefox as an accepted gap. PLAN.md written: 28 scenarios across US-04, 06–15 plus phase-03's ten in Firefox; decisions D1–D3 raised.
+- 2026-12-03  T1: web rows added to projection.md §11 (tile upload, preview, allocation failure, export). No formula, constant or fixture changes.

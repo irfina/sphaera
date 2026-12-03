@@ -73,9 +73,9 @@ None yet. phase-03's deviations (web core names, shaders in a TypeScript module)
 ### T1: Spec web rows (implements US-08, US-15)
 Covers scenarios: supports "Photo larger than the GPU texture limit", "Something is visible quickly" (CLAUDE.md workflow rule 5)
 
-- [ ] `shared/spec/projection.md` §11: tiles uploaded from one decoded `ImageBitmap` with `UNPACK_SKIP_PIXELS` / `UNPACK_SKIP_ROWS` (the wrapped left/right overlap as two copies); the preview from `createImageBitmap` with `resizeWidth` and `resizeQuality: "high"`; texture allocation failure detected with `getError()` after upload, reported as "not enough memory"
-- [ ] Export (US-15) web note: rendered offscreen at the canvas's device-pixel size, encoded with `OffscreenCanvas.convertToBlob({ type: "image/jpeg", quality: 0.9 })`
-- [ ] No shared formula or constant changes. If one turns out to be needed, it goes to every core with its fixtures (ViewerCore included), as in phase-03 T1
+- [x] `shared/spec/projection.md` §11: tiles uploaded from one decoded `ImageBitmap` with `UNPACK_SKIP_PIXELS` / `UNPACK_SKIP_ROWS` (the wrapped left/right overlap as two copies); the preview from `createImageBitmap` with `resizeWidth` and `resizeQuality: "high"`; texture allocation failure detected with `getError()` after upload, reported as "not enough memory"
+- [x] Export (US-15) web note: rendered offscreen at the canvas's device-pixel size, encoded with `OffscreenCanvas.convertToBlob({ type: "image/jpeg", quality: 0.9 })`
+- [x] No shared formula or constant changes. If one turns out to be needed, it goes to every core with its fixtures (ViewerCore included), as in phase-03 T1 (none was needed)
 
 ### T2: Keyboard and resize in the web core (implements US-04)
 Covers scenarios: "Arrow keys turn the view", "Keys zoom the view"
