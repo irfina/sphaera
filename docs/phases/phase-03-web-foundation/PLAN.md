@@ -149,6 +149,9 @@ Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 - Adapter choices: wheel and gesture events are taken on the window, so nothing over the menu bar or empty state scrolls or zooms the page, but only those over the canvas zoom. A `ctrlKey` wheel during a Safari gesture is ignored, in case WebKit sends a pinch both ways. `pointercancel` ends a drag like a release. An inertia frame advances at most 0.1 s, the macOS display link's clamp; it is a frame-timing guard, not a camera.md constant. Each inertia tick draws on the next frame (the renderer draws on demand), one frame behind, as before T7.
 
 ### T8: Phase verification
-- [ ] Create VERIFICATION.md: for each scenario in the coverage table, the evidence per engine, the result and the date
+- [x] Create VERIFICATION.md: for each scenario in the coverage table, the evidence per engine, the result and the date
 - [ ] Manual checks for the owner in Chrome, Firefox and Safari: drag feel, inertia stop time, trackpad pinch, mouse-wheel step, trackpad scroll-zoom speed, drop from Finder, and a side-by-side look against the macOS app on the same fixture
-- [ ] Mirror results into the ROADMAP.md matrix. US-01, 02, 03 and 05 stay "In progress" until phase-05 (Windows) also passes.
+- [x] Mirror results into the ROADMAP.md matrix. US-01, 02, 03 and 05 stay "In progress" until phase-05 (Windows) also passes.
+
+- VERIFICATION.md written 2026-12-03 at `fdbe4b1`: 77/77 core tests, 132/132 browser tests in Chromium and WebKit. Four scenarios pass in both engines on automated evidence alone. The other six wait on the owner's checks W1–W11, which add the STATE.md T8 notes (Retina sharpness, ⌘O, Safari pinch, double-click, HEIC in Safari). The ROADMAP matrix needed no change, since all four stories were already "In progress".
+- **Firefox recorded as a gap (owner, 2026-12-03).** Chromium and WebKit are verified now. Every Firefox cell stays "Not verified", so the phase can't pass until Firefox evidence comes in, by any of the routes in STATE.md. The manual checks run in Chrome and Safari only until then.

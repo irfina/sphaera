@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1, T3 done; T2, T4, T5, T6 and T7 done except Firefox (see Blockers).
-**Resume at:** T8 (phase verification); needs the owner's answer under "Waiting on owner" first.
+**Status:** T1–T7 done (T2, T4–T7 except Firefox). T8: VERIFICATION.md written; phase **not passed**: manual checks W1–W11 pending, Firefox a recorded gap.
+**Resume at:** T8: record the owner's W1–W11 results in VERIFICATION.md (Chrome, Safari); tune camera.md §2 first if a feel check fails. Then fill the Firefox cells once evidence exists.
 
 ## Blockers
 
@@ -11,7 +11,8 @@
 
 ## Waiting on owner
 
-- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. Needed before T8.
+- **Where Firefox evidence comes from** (raised 2026-12-03). The owner has no Firefox on this Mac, only Safari and Chrome, so the Blockers fallback ("the owner's manual checks in a real Firefox") has no source either. Playwright's Firefox is its own download and doesn't need a system Firefox, so this doesn't change the automated blocker. Options: install Firefox for the T8 manual checks; retry with a newer Playwright release; or verify Firefox on another machine. **Decided 2026-12-03: recorded as a gap** in VERIFICATION.md; Chromium and WebKit verified now, every Firefox cell "Not verified" until one of these routes is taken.
+- **Manual checks W1–W11** in Chrome and Safari (VERIFICATION.md), from 2026-12-03.
 
 ## Environment (checked 2026-12-03)
 
@@ -47,3 +48,4 @@
 - 2026-12-03  T5 done for Chromium and WebKit: WebGL2 renderer ported from Panorama.metal (sRGB texture and output encode, §5 gradients and pole samples, anisotropy 16, on-demand drawing, device-pixel canvas, context-loss restore), projection.json on the GPU, all seven full-panorama goldens within the manifest tolerance; 88/88 browser tests. Chromium tests run on the GPU via `--use-angle=metal`.
 - 2026-12-03  T6 done for Chromium and WebKit: page with full-window canvas, fading File/View menu bar, empty state, File › Open (menu, shortcut, button), drop anywhere, alert naming the file and reason, tab title; 110/110 browser tests. Shader-in-TS deviation recorded for T5.
 - 2026-12-03  T7 done for Chromium and WebKit: canvas input (pointer drag with capture, inertia ticked by `requestAnimationFrame` only while animating, wheel and pinch per the camera.md §6 web rows including Safari gestures, double-click reset), conversions tested in the page; 132/132 browser tests, core 77/77. Mutation checks recorded in PLAN.md.
+- 2026-12-03  T8: owner chose to record Firefox as a gap. VERIFICATION.md written at `fdbe4b1` (core 77/77; browser 132/132 in Chromium and WebKit; Firefox fails at launch). 4 of 10 scenarios pass in both engines; 6 wait on manual checks W1–W11. Phase not passed.
