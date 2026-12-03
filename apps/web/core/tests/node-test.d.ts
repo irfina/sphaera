@@ -13,6 +13,8 @@ declare module "node:assert/strict" {
     deepEqual<T>(actual: unknown, expected: T, message?: string): asserts actual is T;
     ok(value: unknown, message?: string): asserts value;
     fail(message?: string): never;
+    /** `expected` may be a validation object whose properties must match the thrown error's. */
+    throws(block: () => unknown, expected?: object, message?: string): void;
   };
   export default assert;
 }

@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1 done; T2 done except Firefox (see Blockers).
-**Resume at:** T3 (web core).
+**Status:** T1 and T3 done; T2 done except Firefox (see Blockers).
+**Resume at:** T4 (decoder adapter). T4 and T5 are independent; T6 needs T4.
 
 ## Blockers
 
@@ -29,6 +29,9 @@ None.
 - The macOS sources are the reference for the port: `apps/macos/ViewerCore/Sources/ViewerCore/Domain/` for the core and `apps/macos/Viewer/Rendering/Panorama.metal` for the shader, including the pole fix in commit 178ab76.
 - Archived phase-01/02 documents use the old phase numbers (ROADMAP.md "Renumbered 2026-12-01").
 
+- T4–T7: the core API is `apps/web/core/src/index.ts`. Ports return `Result` values and never reject. `Viewer.open(file)` takes the DOM `File` itself (it satisfies `PhotoFile`); decode that same `File`, then `finishLoading`. Intent times are seconds on one clock (`event.timeStamp / 1000`).
+- Phase-04 adds to the core: `coverage`/`CropArea` and the camera.json `coverage` cases, flat content, previews, folder sequence, and the arrow-key/`resized` Viewer intents (the pure `Camera.keyTurn`/`keyZoom` already exist).
+
 ## Log
 
 - 2026-12-01  Phase created after the owner added the web app to v1: PRODUCT.md, USER-STORIES.md (web mapping and *(web)* scenarios), ARCHITECTURE.md (web stack) and ROADMAP.md (renumbered; web before Windows) updated. PLAN.md written.
@@ -36,3 +39,4 @@ None.
 - 2026-12-01  D2 resolved: fading File/View menu bar (option a).
 - 2026-12-01  T1 done: web rows in camera.md §4/§6/§7, projection.md §11 (WebGL2 port), web folder membership in folder.md §1, spec headers. Three web constants added to camera.md §2, camera.json and ViewerCore; core tests 67/67.
 - 2026-12-03  T2 done for Chromium and WebKit: package (typescript 7.0.2, @playwright/test 1.65.2), tsconfigs, dev server, npm scripts, .gitignore, CLAUDE.md commands, core boundary test, browser smoke tests. Fresh-copy check passes. Playwright Firefox fails to launch on macOS 27.2 (Blockers).
+- 2026-12-03  T3 done: web core ported from ViewerCore (Viewpoint, Camera, DragTracker, keyboard mapping, Photo/PhotoInfo/GPano/Panorama, Viewer, ports). Core tests 77/77 (all camera.json groups but `coverage`); build and browser smoke tests pass in Chromium and WebKit. Naming deviations recorded in PLAN.md.

@@ -37,7 +37,7 @@ Every scenario of the phase's stories must be claimed by a task before the phase
 
 ## Deviations from ARCHITECTURE.md
 
-None yet.
+- **Web core names where TypeScript can't mirror Swift (T3, 2026-12-03).** §3 asks for the same names in every core. TypeScript has no overloading by argument label, so Swift's `Camera.zoom(_:notches:)` and `zoom(_:pinchScale:)` are `Camera.zoomNotches` and `Camera.zoomPinch`. The core can't name the DOM `File` (§2 boundary), so `Photo` holds a `PhotoFile` (`{ name }`, which a `File` satisfies) where Swift holds a `URL`; `loading` holds that file reference, as in the macOS core (phase-01 deviation). Swift's internal `Viewpoint(clamping:)` is the public `Viewpoint.clamped`, which still can't build an invalid view.
 
 ## Decisions needed before starting
 
@@ -83,12 +83,12 @@ Covers scenarios: all of US-02 and US-03, and "Reset to the default view"
 
 A port of ViewerCore's phase-01 types, with the same names (ARCHITECTURE.md §3). Read the Swift sources for the deviations already found there (PLAN.md of phase-01: `loading` holds the file reference, two-step open).
 
-- [ ] `Viewpoint` with validating factory (throws on out-of-range FOV or pitch; normalises yaw)
-- [ ] `Camera`: `drag`, `zoom` (notches and pinch scale), `inertiaStep`, `reset`, `keyTurn`, `keyZoom`; time passed in. `DragTracker` for release velocity (camera.md §5)
-- [ ] `Photo`, `PhotoInfo` (file name, pixel size, GPano headings), `Panorama`, `Projection.full`
-- [ ] `Viewer` aggregate: `empty` / `loading` / `showing`; `open` returns a load request and `finishLoading` completes it; a failed load keeps the previous state; a late result from an earlier open is ignored
-- [ ] Ports as TypeScript interfaces: `PhotoDecoder`, `PanoramaRenderer`
-- [ ] Tests (`node --test`): every `camera.json` case except `coverage`; the constants table against the code; the Viewer state machine (mirroring `ViewerTests.swift`)
+- [x] `Viewpoint` with validating factory (throws on out-of-range FOV or pitch; normalises yaw)
+- [x] `Camera`: `drag`, `zoom` (notches and pinch scale), `inertiaStep`, `reset`, `keyTurn`, `keyZoom`; time passed in. `DragTracker` for release velocity (camera.md §5)
+- [x] `Photo`, `PhotoInfo` (file name, pixel size, GPano headings), `Panorama`, `Projection.full`
+- [x] `Viewer` aggregate: `empty` / `loading` / `showing`; `open` returns a load request and `finishLoading` completes it; a failed load keeps the previous state; a late result from an earlier open is ignored
+- [x] Ports as TypeScript interfaces: `PhotoDecoder`, `PanoramaRenderer`
+- [x] Tests (`node --test`): every `camera.json` case except `coverage`; the constants table against the code; the Viewer state machine (mirroring `ViewerTests.swift`); Viewpoint, PhotoInfo and key-mapping checks (mirroring `ViewpointTests.swift`, `KeyboardTests.swift`). Core tests 77/77 (2026-12-03)
 - [x] Boundary test: no file under `core/src` imports from outside `core/` (done in T2)
 
 ### T4: Decoder adapter (implements US-01, US-05)
