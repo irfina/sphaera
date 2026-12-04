@@ -82,8 +82,8 @@ Covers scenarios: "Arrow keys turn the view", "Keys zoom the view"
 
 The pure `Camera.keyTurn` / `keyZoom` and the key mapping exist since phase-03.
 
-- [ ] `Viewer` intents for key down, key up and tick (held keys time-driven, like inertia; an arrow cancels drag inertia) and `resized`, mirroring ViewerCore's
-- [ ] Core tests mirror the Swift `Viewer` keyboard tests; every `camera.json` keyboard case already runs
+- [x] `Viewer` intents for key down, key up and tick (held keys time-driven, like inertia; an arrow cancels drag inertia) and `resized`, mirroring ViewerCore's. `resized` only records the size until T3 brings coverage
+- [x] Core tests mirror the Swift `Viewer` keyboard tests; every `camera.json` keyboard case already runs
 
 ### T3: Detection, projections, flat photos and previews in the web core (implements US-06, US-07, US-08, US-11, US-12)
 Covers scenarios: all of US-06; "Cropped panorama is placed by its metadata", "View is limited to the covered area"; core side of "Something is visible quickly", "Show information panel", "Unsupported or corrupt file"

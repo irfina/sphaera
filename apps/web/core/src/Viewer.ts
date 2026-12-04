@@ -1,5 +1,6 @@
 import { Camera, Inertia } from "./Camera.ts";
 import { DragTracker } from "./DragTracker.ts";
+import { KeyDirection, type ArrowKey, type KeyZoom } from "./Keyboard.ts";
 import { Panorama, Projection, type Photo, type PhotoFile } from "./Photo.ts";
 import type { PhotoDecodeError, Result } from "./Ports.ts";
 import type { Viewpoint, ViewSize } from "./Viewpoint.ts";
@@ -20,7 +21,7 @@ export interface LoadRequest {
 }
 
 /** Input the adapter turns platform events into. Times are in seconds on one consistent clock;
- * sizes are CSS pixels. Arrow and "+"/"−" keys (US-04) join in phase-04. */
+ * sizes are CSS pixels. */
 export type ViewerIntent =
   | { readonly kind: "dragBegan"; readonly time: number }
   | { readonly kind: "dragMoved"; readonly dx: number; readonly dy: number; readonly time: number; readonly viewSize: ViewSize }
@@ -29,7 +30,16 @@ export type ViewerIntent =
   | { readonly kind: "wheel"; readonly notches: number }
   | { readonly kind: "pinch"; readonly scale: number }
   | { readonly kind: "reset" }
-  /** One animation frame of `dt` seconds; advances inertia. */
+  /** An arrow key went down (camera.md §7). Key repeats are ignored; turning happens on `tick`. */
+  | { readonly kind: "arrowKeyDown"; readonly key: ArrowKey }
+  | { readonly kind: "arrowKeyUp"; readonly key: ArrowKey }
+  /** One "+" or "−" key-down event, including key repeats (camera.md §7). */
+  | { readonly kind: "keyZoom"; readonly zoom: KeyZoom }
+  /** The view's size in CSS pixels changed. A partial panorama is constrained again (camera.md
+   * §10) once coverage arrives (phase-04 T3). */
+  | { readonly kind: "resized"; readonly viewSize: ViewSize }
+  /** One animation frame of `dt` seconds; advances inertia and held arrow keys. The first `dt`
+   * after a key-down is measured from the key-down event. */
   | { readonly kind: "tick"; readonly dt: number };
 
 /** The one open-photo session in a tab (ARCHITECTURE.md §3). All view changes go through it.
@@ -45,6 +55,8 @@ export class Viewer {
   #viewSize: ViewSize | null = null;
   #inertia: Inertia = Inertia.none;
   #drag: DragTracker | null = null;
+  /** Arrow keys held now. Kept across opens, since the keys are still physically down. */
+  readonly #heldArrowKeys = new Set<ArrowKey>();
   #lastLoadError: PhotoDecodeError | null = null;
 
   get state(): ViewerState {
@@ -70,7 +82,7 @@ export class Viewer {
     return this.#view;
   }
 
-  /** The latest view size, from a drag. Null until the adapter reports one. */
+  /** The latest view size, from `resized` or a drag. Null until the adapter reports one. */
   get viewSize(): ViewSize | null {
     return this.#viewSize;
   }
@@ -84,9 +96,19 @@ export class Viewer {
     return this.#lastLoadError;
   }
 
+  /** Arrow keys held now, as a copy. */
+  get heldArrowKeys(): ReadonlySet<ArrowKey> {
+    return new Set(this.#heldArrowKeys);
+  }
+
   /** True while the view changes without input, so the adapter keeps sending `tick`. */
   get isAnimating(): boolean {
-    return this.#view !== null && Inertia.isActive(this.#inertia);
+    return this.#view !== null && (Inertia.isActive(this.#inertia) || this.isKeyTurning);
+  }
+
+  /** True while arrow keys turn the view. */
+  get isKeyTurning(): boolean {
+    return this.#view !== null && !KeyDirection.fromHeld(this.#heldArrowKeys).isNone;
   }
 
   /** File › Open or drop (US-01): starts loading a photo. The previous photo, if any, stays
@@ -124,8 +146,20 @@ export class Viewer {
   }
 
   apply(intent: ViewerIntent): void {
-    // The size is tracked even with nothing shown, like the macOS core.
-    if (intent.kind === "dragMoved") this.#viewSize = intent.viewSize;
+    // Key state and size are tracked even with nothing shown, so a key released while loading
+    // isn't stuck and the first photo opens with the right size, like the macOS core.
+    switch (intent.kind) {
+      case "arrowKeyDown":
+        this.#heldArrowKeys.add(intent.key);
+        break;
+      case "arrowKeyUp":
+        this.#heldArrowKeys.delete(intent.key);
+        break;
+      case "resized":
+      case "dragMoved":
+        this.#viewSize = intent.viewSize;
+        break;
+    }
     const panorama = this.panorama;
     const current = this.#view;
     if (!panorama || !current) return;
@@ -160,8 +194,23 @@ export class Viewer {
       case "reset":
         this.#resetView(panorama);
         break;
+      case "arrowKeyDown":
+        // Pressing an arrow key cancels drag inertia (camera.md §7).
+        this.#inertia = Inertia.none;
+        break;
+      case "arrowKeyUp":
+        // Releasing stops at once: there is no keyboard inertia.
+        break;
+      case "keyZoom":
+        // Zooming does not cancel inertia (camera.md §5).
+        this.#view = Camera.keyZoom(current, intent.zoom);
+        break;
+      case "resized":
+        // Only a partial panorama is constrained by size (camera.md §10, phase-04 T3).
+        break;
       case "tick": {
-        const step = Camera.inertiaStep(current, this.#inertia, intent.dt);
+        const turned = Camera.keyTurn(current, KeyDirection.fromHeld(this.#heldArrowKeys), intent.dt);
+        const step = Camera.inertiaStep(turned, this.#inertia, intent.dt);
         this.#view = step.view;
         this.#inertia = step.inertia;
         break;

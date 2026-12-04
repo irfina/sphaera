@@ -2,8 +2,8 @@
 
 > Live progress and resume point. Update before stopping work.
 
-**Status:** T1 done 2026-12-03 (spec only, not yet committed). T2–T14 not started.
-**Resume at:** T2. Owner's answers to D1–D3 (PLAN.md "Decisions needed") are still open; T2–T9, T11 and T12 don't wait on them; T10 waits on D1 and T13 on D3.
+**Status:** T1 and T2 done 2026-12-03. T3–T14 not started.
+**Resume at:** T3. Owner's answers to D1–D3 (PLAN.md "Decisions needed") are still open; T2–T9, T11 and T12 don't wait on them; T10 waits on D1 and T13 on D3.
 
 ## Blockers
 
@@ -39,7 +39,13 @@ Added by T1 (projection.md §11, rows "Tile upload", "Preview", "Allocation fail
 - Tiled textures set `TEXTURE_MAX_LEVEL` = 4. One `getError()` after the whole upload; any error → delete that photo's textures, "not enough memory".
 - Export reuses the renderer's offscreen `RGBA8` path (the golden-test readback in `WebGLPanoramaRenderer.ts`) at the canvas's backing size, then `OffscreenCanvas.convertToBlob` JPEG 0.9. Size limit: `MAX_TEXTURE_SIZE` / `MAX_VIEWPORT_DIMS`, else "The view couldn't be rendered."
 
+Added by T2:
+
+- `Viewer` intents `arrowKeyDown`, `arrowKeyUp`, `keyZoom` and `resized`; getters `heldArrowKeys` and `isKeyTurning`; `isAnimating` now includes held keys. `tick` turns by held keys, then steps inertia, as ViewerCore does. Held keys survive an open.
+- `resized` only records `viewSize` for now: T3 adds `Camera.constrain` with coverage, and `defaultView` taking the view size. The adapter doesn't send `resized` or the key intents yet (T8).
+
 ## Log
 
 - 2026-12-03  Phase created after phase-03 passed with Firefox as an accepted gap. PLAN.md written: 28 scenarios across US-04, 06–15 plus phase-03's ten in Firefox; decisions D1–D3 raised.
 - 2026-12-03  T1: web rows added to projection.md §11 (tile upload, preview, allocation failure, export). No formula, constant or fixture changes.
+- 2026-12-03  T2: keyboard and resize intents in the web Viewer; `core/tests/keyboard.test.ts` mirrors KeyboardTests.swift's Viewer cases. 88 core tests pass.
